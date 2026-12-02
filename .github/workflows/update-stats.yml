@@ -1,0 +1,66 @@
+# Updates leaders.json every morning so therotationvb.com/stats stays current.
+# Runs on GitHub's servers; your computer doesn't need to be on.
+# To run it now: GitHub repo -> Actions -> "Update stats" -> Run workflow.
+name: Update stats
+
+on:
+  schedule:
+    - cron: "0 11 * * *" # 11:00 UTC = 3 AM Pacific, after the night's matches are final
+  workflow_dispatch:
+    inputs:
+      end:
+        description: "Last date to include (YYYY-MM-DD). Leave blank for yesterday."
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
+env:
+  TZ: America/Los_Angeles
+  SEASON_START: "2026-08-20"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      # Downloaded box scores are kept between runs, so each run only fetches new matches.
+      - name: Restore downloaded box scores
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: ncaa-raw-${{ github.run_id }}
+          restore-keys: ncaa-raw-
+
+      - name: Collect and build
+        run: |
+          END="${{ github.event.inputs.end }}"
+          if [ -z "$END" ]; then END=$(date -d yesterday +%Y-%m-%d); fi
+          echo "END=$END" >> "$GITHUB_ENV"
+          python scripts/collect_ncaa_stats.py --start "$SEASON_START" --end "$END"
+          python scripts/build_leaders.py
+          cp site/leaders.json leaders.json
+
+      - name: Publish
+        run: |
+          if git diff --quiet -- leaders.json; then
+            echo "No change in the leaders; nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add leaders.json
+          git commit -m "Update stats through $END"
+          git push
