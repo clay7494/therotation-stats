@@ -1,4 +1,5 @@
-# Updates leaders.json every morning so therotationvb.com/stats stays current.
+# Updates leaders.json (stat leaders) and rankings.json (College Power Rankings,
+# the Rotation Rating) every morning so the site stays current.
 # Runs on GitHub's servers; your computer doesn't need to be on.
 # To run it now: GitHub repo -> Actions -> "Update stats" -> Run workflow.
 name: Update stats
@@ -51,16 +52,18 @@ jobs:
           echo "END=$END" >> "$GITHUB_ENV"
           python scripts/collect_ncaa_stats.py --start "$SEASON_START" --end "$END"
           python scripts/build_leaders.py
+          python scripts/build_rankings.py
           cp site/leaders.json leaders.json
+          cp site/rankings.json rankings.json
 
       - name: Publish
         run: |
-          if git diff --quiet -- leaders.json; then
-            echo "No change in the leaders; nothing to publish."
+          if git diff --quiet -- leaders.json rankings.json; then
+            echo "No change in the leaders or rankings; nothing to publish."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json
+          git add leaders.json rankings.json
           git commit -m "Update stats through $END"
           git push
