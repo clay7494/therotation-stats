@@ -4,6 +4,7 @@ Data files for the Stats page on [therotationvb.com](https://www.therotationvb.c
 
 - `leaders.json`: NCAA Division I women's volleyball stat leaders (kills, assists, digs, blocks, aces), per set and totals.
 - `rankings.json`: College Power Rankings, the Rotation Rating, for every NCAA Division I team (rank, rating, record, sets, move, strength of schedule, best win). See `scripts/build_rankings.py` for how the rating works.
+- `bracket.json`: the NCAA tournament bracket with results and Rotation Rating win chances (`scripts/build_bracket.py`). The **Update bracket** workflow refreshes it every 30 minutes during the tournament (Dec. 3-21), and the daily run refreshes the win chances with the new ratings.
 
 ## How it updates
 

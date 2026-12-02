@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-stats
+  group: publish-data
   cancel-in-progress: false
 
 env:
@@ -55,15 +55,18 @@ jobs:
           python scripts/build_rankings.py
           cp site/leaders.json leaders.json
           cp site/rankings.json rankings.json
+          # Refresh tournament win chances with the new ratings (skipped when there's no bracket)
+          python scripts/build_bracket.py --rankings rankings.json --out bracket.json || echo "No bracket to update."
 
       - name: Publish
         run: |
-          if git diff --quiet -- leaders.json rankings.json; then
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json)" ]; then
             echo "No change in the leaders or rankings; nothing to publish."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json
+          git add leaders.json rankings.json bracket.json
           git commit -m "Update stats through $END"
+          git pull --rebase
           git push

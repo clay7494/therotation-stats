@@ -160,6 +160,7 @@ def main():
         teams.append({
             "rank": i, "team": t, "seo": rc["seo"],
             "rating": round(to_score(ratings[t]), 1),
+            "r": round(ratings[t], 4),          # raw strength, used for win chances
             "record": f'{rc["w"]}-{rc["l"]}',
             "sets": f'{rc["sw"]}-{rc["sl"]}',
             "prev": prev_order.get(t),
@@ -176,6 +177,7 @@ def main():
         "matches": len(matches),
         "ranked": len(order),
         "homeEdge": round(to_score(home) - 50, 1),
+        "home": round(home, 4),                  # raw home-court edge
         "teams": teams,
     }
     (SITE_DIR / "rankings.json").write_text(json.dumps(out, separators=(",", ":")))
