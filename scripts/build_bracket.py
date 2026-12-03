@@ -21,11 +21,13 @@ as neutral-court), so they update on their own as results come in.
 import argparse
 import json
 import math
+import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 API = "https://ncaa-api.henrygd.me/brackets/volleyball-women/d1/{year}"
+GAME_API = "https://ncaa-api.henrygd.me/game/{id}"
 # The feed doesn't name the regions, so name them here by their No. 1 seed.
 # Update each season; a region missing from this list is called "<No. 1 seed> region".
 REGION_NAMES = {
@@ -37,10 +39,69 @@ REGION_NAMES = {
 SITE_DIR = Path("site")
 
 
-def fetch(year):
-    req = urllib.request.Request(API.format(year=year), headers={"User-Agent": "the-rotation-stats/1.0"})
+def get_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "the-rotation-stats/1.0"})
     with urllib.request.urlopen(req, timeout=30) as res:
-        return json.load(res)["championships"][0]
+        return json.load(res)
+
+
+def fetch(year):
+    return get_json(API.format(year=year))["championships"][0]
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def game_detail(cid, seos):
+    """Set-by-set scores, the current set, and box-score stats for one match.
+    Everything is ordered like `seos` (the bracket's top team, then bottom)."""
+    c = get_json(GAME_API.format(id=cid))["contests"][0]
+    home_seo = next((t["seoname"] for t in c["teams"] if t.get("isHome")), None)
+    team_of = {str(t["teamId"]): t["seoname"] for t in c["teams"]}
+    sets = []
+    for ls in c.get("linescores") or []:
+        by = {home_seo: ls.get("home")}
+        other = next((s for s in team_of.values() if s != home_seo), None)
+        by[other] = ls.get("visit")
+        sets.append([int(num(by.get(s))) for s in seos])
+    per = c.get("currentPeriod") or ""
+    n = "".join(ch for ch in per if ch.isdigit())
+    out = {"sets": sets, "period": f"Set {n}" if n else per.title()}
+    if not c.get("hasBoxscore"):
+        return out
+    time.sleep(0.25)    # the feed asks for no more than a few requests a second
+    bx = get_json(GAME_API.format(id=cid) + "/boxscore")
+    box = {}
+    for tb in bx.get("teamBoxscore") or []:
+        seo = team_of.get(str(tb.get("teamId")))
+        ts = tb.get("teamStats") or {}
+        players = tb.get("playerStats") or []
+
+        def lead(key, label):
+            best = max(players, key=lambda p: num(p.get(key)), default=None)
+            if not best or num(best.get(key)) <= 0:
+                return None
+            v = num(best.get(key))
+            return {"stat": label, "name": f'{best.get("firstName", "")} {best.get("lastName", "")}'.strip(),
+                    "value": int(v) if v.is_integer() else v}
+
+        box[seo] = {
+            "kills": int(num(ts.get("kills"))), "hit": round(num(ts.get("hittingPercentage")), 3),
+            "aces": int(num(ts.get("serviceAces"))), "blocks": num(ts.get("totalBlocks")),
+            "digs": int(num(ts.get("digs"))), "assists": int(num(ts.get("assists"))),
+            "errors": int(num(ts.get("attackErrors")) + num(ts.get("serviceErrors"))
+                          + num(ts.get("receptionErrors")) + num(ts.get("blockingErrors"))
+                          + num(ts.get("ballHandlingErrors"))),
+            "leaders": [l for l in (lead("kills", "kills"), lead("digs", "digs"),
+                                    lead("assists", "assists"), lead("totalBlocks", "blocks")) if l],
+        }
+    if all(s in box for s in seos):
+        out["box"] = [box[s] for s in seos]
+    return out
 
 
 def match_chance(a, b, edge=0.0):
@@ -200,6 +261,34 @@ def main():
             name = f"Region {reg}"
         regions.append({"id": reg, "name": name})
 
+    # Set scores and box-score stats for matches that have started. A finished
+    # match's stats don't change, so they're reused from the last run.
+    dest = Path(args.out)
+    try:
+        old = json.loads(dest.read_text())
+    except (OSError, ValueError):
+        old = {}
+    old_games = {g["id"]: g for g in old.get("games", [])}
+    fetched = 0
+    for g in games.values():
+        if g["state"] == "pre" or len(g["teams"]) < 2 or not g["url"]:
+            continue
+        prev = old_games.get(g["id"], {})
+        if g["state"] == "final" and prev.get("state") == "final" and prev.get("box"):
+            for k in ("sets", "period", "box"):
+                if k in prev:
+                    g[k] = prev[k]
+            continue
+        try:
+            g.update(game_detail(g["url"].rsplit("/", 1)[-1], [t["seo"] for t in g["teams"]]))
+            fetched += 1
+        except Exception as e:   # keep the last good copy if the feed hiccups
+            print(f"Couldn't get details for game {g['id']}: {e}")
+            for k in ("sets", "period", "box"):
+                if k in prev:
+                    g[k] = prev[k]
+        time.sleep(0.25)
+
     out = {
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "generatedUtc": datetime.now(timezone.utc).isoformat(timespec="minutes"),
@@ -212,20 +301,17 @@ def main():
     }
     # Only rewrite the file when something besides the timestamps changed, so the
     # 30-minute update doesn't commit a new copy when nothing happened.
-    dest = Path(args.out)
     stamp = ("generated", "generatedUtc")
-    try:
-        old = json.loads(dest.read_text())
-        same = {k: v for k, v in old.items() if k not in stamp} == \
-               json.loads(json.dumps({k: v for k, v in out.items() if k not in stamp}))
-    except (OSError, ValueError):
-        same = False
+    same = bool(old) and {k: v for k, v in old.items() if k not in stamp} == \
+        json.loads(json.dumps({k: v for k, v in out.items() if k not in stamp}))
     if same:
         print("No change in the bracket.")
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(json.dumps(out, separators=(",", ":")))
     done = sum(g["state"] == "final" for g in games.values())
+    live = sum(g["state"] == "live" for g in games.values())
+    print(f"Match details fetched for {fetched} games; {live} live.")
     print(f"{champ['title']}: {len(games)} games, {done} final. Regions: {', '.join(r['name'] for r in regions)}")
     if missing:
         print("Not rated (treated as average):", ", ".join(sorted(missing)))

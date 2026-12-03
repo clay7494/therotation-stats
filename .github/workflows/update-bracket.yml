@@ -1,12 +1,14 @@
 # Keeps bracket.json (NCAA tournament bracket, results and win chances) current
-# for therotationvb.com/bracket. Runs every 30 minutes, Dec. 3-21, on GitHub's servers.
+# for therotationvb.com/bracket: results, set scores and box-score stats.
+# Runs every 5 minutes, Dec. 3-21, on GitHub's servers (GitHub can run scheduled
+# jobs a few minutes late when it is busy).
 # Only commits when a result, time or matchup actually changed.
 # To run it now: GitHub repo -> Actions -> "Update bracket" -> Run workflow.
 name: Update bracket
 
 on:
   schedule:
-    - cron: "*/30 * 3-21 12 *"
+    - cron: "*/5 * 3-21 12 *"
   workflow_dispatch:
 
 permissions:
