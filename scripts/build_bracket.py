@@ -26,6 +26,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 API = "https://ncaa-api.henrygd.me/brackets/volleyball-women/d1/{year}"
+# The feed doesn't name the regions, so name them here by their No. 1 seed.
+# Update each season; a region missing from this list is called "<No. 1 seed> region".
+REGION_NAMES = {
+    "nebraska": "Lincoln Regional",
+    "louisville": "Louisville Regional",
+    "kentucky": "Lexington Regional",
+    "pittsburgh": "Pittsburgh Regional",
+}
 SITE_DIR = Path("site")
 
 
@@ -184,9 +192,13 @@ def main():
         row["region"] = info[row["seo"]]["region"]
     regions = []
     for reg in sorted({g["region"] for g in games.values() if g["region"]}):
-        ones = [t["name"] for g in games.values() if g["region"] == reg and g["round"] == 1
+        ones = [t for g in games.values() if g["region"] == reg and g["round"] == 1
                 for t in g["teams"] if t["seed"] == 1]
-        regions.append({"id": reg, "name": f"{ones[0]} region" if ones else f"Region {reg}"})
+        if ones:
+            name = REGION_NAMES.get(ones[0]["seo"], f'{ones[0]["name"]} region')
+        else:
+            name = f"Region {reg}"
+        regions.append({"id": reg, "name": name})
 
     out = {
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
