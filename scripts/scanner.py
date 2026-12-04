@@ -146,19 +146,28 @@ def scan_date(target_date, by_player, tourney_rows, top_n):
 
             drafts = draft_all(player_name, school, match_line, hooks, opponent=opponent)
 
+            snapshot = {
+                k: _n(match_line.get(k))
+                for k in ("kills", "attackErrors", "attackAttempts", "hittingPercentage",
+                          "assists", "serviceAces", "serviceErrors",
+                          "digs", "blockSolos", "blockAssists", "gamesPlayed")
+            }
+
             results.append({
-                "player":        player_name,
-                "school":        school,
-                "position":      position,
-                "game_id":       game_id,
-                "opponent":      opponent or "",
-                "hook_priority": hooks[0].priority,
-                "top_hook":      hooks[0].text,
-                "hooks":         [{"priority": h.priority, "stat": h.stat, "text": h.text}
-                                  for h in hooks[:3]],
-                "stat_line":     stat_line(match_line),
-                "drafts":        drafts,
-                "box_score_url": f"https://www.ncaa.com/game/{game_id}",
+                "player":         player_name,
+                "school":         school,
+                "position":       position,
+                "game_id":        game_id,
+                "opponent":       opponent or "",
+                "hook_priority":  hooks[0].priority,
+                "top_hook":       hooks[0].text,
+                "hooks":          [{"priority": h.priority, "stat": h.stat, "text": h.text}
+                                   for h in hooks[:3]],
+                "stat_line":      stat_line(match_line),
+                "drafts":         drafts,
+                "box_score_url":  f"https://www.ncaa.com/game/{game_id}",
+                "stats_snapshot": snapshot,
+                "correction":     None,  # filled in by check_corrections.py
             })
 
     # Sort: rarest hook first, then by kills desc as tiebreaker

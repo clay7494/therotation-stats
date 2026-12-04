@@ -58,9 +58,18 @@ jobs:
           # Refresh tournament win chances with the new ratings (skipped when there's no bracket)
           python scripts/build_bracket.py --rankings rankings.json --out bracket.json || echo "No bracket to update."
 
+      # Check yesterday's drafts for stat corrections before generating today's.
+      # Exit code 2 = corrections found; we capture that to send a separate alert.
+      - name: Check stat corrections
+        id: corrections
+        run: |
+          python scripts/check_corrections.py
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+        continue-on-error: true
+
       - name: Generate reply drafts
         run: python scripts/scanner.py
-        continue-on-error: true  # never block the stats publish if scanner fails
+        continue-on-error: true
 
       - name: Publish
         id: publish
@@ -78,7 +87,31 @@ jobs:
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Notify via Pushover
+      - name: Alert: stat correction found
+        if: steps.corrections.outputs.exit_code == '2' && env.PUSHOVER_TOKEN != ''
+        env:
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          PUSHOVER_USER:  ${{ secrets.PUSHOVER_USER }}
+        run: |
+          DETAILS=$(python - <<'EOF'
+          import json
+          d = json.load(open("drafts.json"))
+          fixed = [dr for dr in d.get("drafts",[]) if dr.get("correction") and dr["correction"].get("detected")]
+          lines = [f"{dr['player']} ({dr['school']}): {dr['correction']['summary']}" for dr in fixed]
+          print("\n".join(lines) or "See drafts page for details.")
+          EOF
+          )
+          curl -s \
+            --form-string "token=$PUSHOVER_TOKEN" \
+            --form-string "user=$PUSHOVER_USER" \
+            --form-string "title=⚠️ Stat correction — the Rotation" \
+            --form-string "message=$DETAILS" \
+            --form-string "url=https://clay7494.github.io/therotation-stats/drafts.html" \
+            --form-string "url_title=Review drafts" \
+            --form-string "priority=1" \
+            https://api.pushover.net/1/messages.json
+
+      - name: Notify: new drafts ready
         if: steps.publish.outputs.changed == 'true' && env.PUSHOVER_TOKEN != ''
         env:
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}

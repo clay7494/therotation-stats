@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-04 21:32 UTC",
+  "generated": "2026-12-04 23:04 UTC",
   "date": "2026-12-03",
   "count": 8,
   "drafts": [
@@ -35,7 +35,21 @@
         "instagram": "Ava Utterback: 16 kills (.448), 13 digs\n\nSeason-high 16 kills.",
         "tiktok": "Fun fact: Season-high 16 kills."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645178"
+      "box_score_url": "https://www.ncaa.com/game/6645178",
+      "stats_snapshot": {
+        "kills": 16.0,
+        "attackErrors": 3.0,
+        "attackAttempts": 29.0,
+        "hittingPercentage": 0.448,
+        "assists": 0.0,
+        "serviceAces": 1.0,
+        "serviceErrors": 1.0,
+        "digs": 13.0,
+        "blockSolos": 0.0,
+        "blockAssists": 0.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     },
     {
       "player": "Reagan Nelson",
@@ -64,7 +78,21 @@
         "instagram": "Reagan Nelson: 17 digs, 12 kills\n\nSeason-high 17 digs.",
         "tiktok": "Fun fact: Season-high 17 digs."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645183"
+      "box_score_url": "https://www.ncaa.com/game/6645183",
+      "stats_snapshot": {
+        "kills": 12.0,
+        "attackErrors": 9.0,
+        "attackAttempts": 40.0,
+        "hittingPercentage": 0.075,
+        "assists": 1.0,
+        "serviceAces": 0.0,
+        "serviceErrors": 2.0,
+        "digs": 17.0,
+        "blockSolos": 0.0,
+        "blockAssists": 0.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     },
     {
       "player": "Molly Welge",
@@ -98,7 +126,21 @@
         "instagram": "Molly Welge: 11 kills (.429), 1 ace\n\nSeason-high 11 kills.",
         "tiktok": "Fun fact: Season-high 11 kills."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645182"
+      "box_score_url": "https://www.ncaa.com/game/6645182",
+      "stats_snapshot": {
+        "kills": 11.0,
+        "attackErrors": 2.0,
+        "attackAttempts": 21.0,
+        "hittingPercentage": 0.429,
+        "assists": 0.0,
+        "serviceAces": 1.0,
+        "serviceErrors": 1.0,
+        "digs": 0.0,
+        "blockSolos": 1.0,
+        "blockAssists": 6.0,
+        "gamesPlayed": 3.0
+      },
+      "correction": null
     },
     {
       "player": "Kelli jo Burgess",
@@ -132,7 +174,21 @@
         "instagram": "Kelli jo Burgess: 11 kills (.474)\n\nSeason-high 11 kills.",
         "tiktok": "Fun fact: Season-high 11 kills."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645195"
+      "box_score_url": "https://www.ncaa.com/game/6645195",
+      "stats_snapshot": {
+        "kills": 11.0,
+        "attackErrors": 2.0,
+        "attackAttempts": 19.0,
+        "hittingPercentage": 0.474,
+        "assists": 1.0,
+        "serviceAces": 0.0,
+        "serviceErrors": 0.0,
+        "digs": 1.0,
+        "blockSolos": 0.0,
+        "blockAssists": 7.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     },
     {
       "player": "Gwen Crull",
@@ -161,7 +217,21 @@
         "instagram": "Gwen Crull: 11 kills (.409)\n\nSeason-high 11 kills.",
         "tiktok": "Fun fact: Season-high 11 kills."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645190"
+      "box_score_url": "https://www.ncaa.com/game/6645190",
+      "stats_snapshot": {
+        "kills": 11.0,
+        "attackErrors": 2.0,
+        "attackAttempts": 22.0,
+        "hittingPercentage": 0.409,
+        "assists": 0.0,
+        "serviceAces": 0.0,
+        "serviceErrors": 0.0,
+        "digs": 1.0,
+        "blockSolos": 0.0,
+        "blockAssists": 0.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     },
     {
       "player": "Katherine St. john",
@@ -190,7 +260,21 @@
         "instagram": "Katherine St. john: 10 kills (.103)\n\nSeason-high 10 kills.",
         "tiktok": "Fun fact: Season-high 10 kills."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645183"
+      "box_score_url": "https://www.ncaa.com/game/6645183",
+      "stats_snapshot": {
+        "kills": 10.0,
+        "attackErrors": 7.0,
+        "attackAttempts": 29.0,
+        "hittingPercentage": 0.103,
+        "assists": 0.0,
+        "serviceAces": 0.0,
+        "serviceErrors": 0.0,
+        "digs": 0.0,
+        "blockSolos": 1.0,
+        "blockAssists": 1.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     },
     {
       "player": "Maeva Schalk",
@@ -219,7 +303,21 @@
         "instagram": "Maeva Schalk: 16 digs, 10 kills\n\nSeason-high 16 digs.",
         "tiktok": "Fun fact: Season-high 16 digs."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645179"
+      "box_score_url": "https://www.ncaa.com/game/6645179",
+      "stats_snapshot": {
+        "kills": 10.0,
+        "attackErrors": 4.0,
+        "attackAttempts": 33.0,
+        "hittingPercentage": 0.182,
+        "assists": 2.0,
+        "serviceAces": 1.0,
+        "serviceErrors": 1.0,
+        "digs": 16.0,
+        "blockSolos": 1.0,
+        "blockAssists": 2.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     },
     {
       "player": "Isabella Costantini",
@@ -248,7 +346,21 @@
         "instagram": "Isabella Costantini: 15 digs, 41 assists\n\nSeason-high 15 digs.",
         "tiktok": "Fun fact: Season-high 15 digs."
       },
-      "box_score_url": "https://www.ncaa.com/game/6645179"
+      "box_score_url": "https://www.ncaa.com/game/6645179",
+      "stats_snapshot": {
+        "kills": 1.0,
+        "attackErrors": 0.0,
+        "attackAttempts": 1.0,
+        "hittingPercentage": 1.0,
+        "assists": 41.0,
+        "serviceAces": 1.0,
+        "serviceErrors": 0.0,
+        "digs": 15.0,
+        "blockSolos": 0.0,
+        "blockAssists": 0.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
     }
   ]
 }

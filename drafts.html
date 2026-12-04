@@ -67,6 +67,12 @@ main { max-width: 680px; margin: 0 auto; padding: 20px 16px 60px; }
                  border: 1px solid var(--line); color: var(--ink); background: none;
                  cursor: pointer; text-decoration: none; display: inline-block; }
 .boxscore-link:hover { background: var(--band); text-decoration: none; }
+.correction { margin-top: 8px; padding: 7px 10px; border-radius: 6px;
+              background: #fff3cd; color: #856404; font-size: 13px; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  .correction { background: #3d2e00; color: #ffc107; }
+}
+.has-correction { border-color: #ffc107; }
 </style>
 </head>
 <body>
@@ -122,13 +128,18 @@ function buildCard(d, idx) {
     `<span class="hook">[${h.priority}] ${esc(h.text)}</span>`
   ).join(" ");
 
+  const correctionHtml = d.correction && d.correction.detected
+    ? `<div class="correction">⚠️ Stat corrected: ${esc(d.correction.summary)} — verify before posting</div>`
+    : (d.correction === null ? "" : "");
+
   return `
-    <div class="draft" id="card-${idx}">
+    <div class="draft${d.correction && d.correction.detected ? ' has-correction' : ''}" id="card-${idx}">
       <div class="draft-head">
         <div class="name">${esc(d.player)}</div>
         <div class="meta">${esc(d.school)} · ${esc(d.position||'')} · vs. ${esc(d.opponent||'')}</div>
         <div style="margin-top:6px">${hooksHtml}</div>
         <div style="font-size:13px;color:var(--mute);margin-top:6px">${esc(d.stat_line)}</div>
+        ${correctionHtml}
       </div>
       <div class="tabs">${tabsHtml}</div>
       <div class="panels">${panelsHtml}</div>
