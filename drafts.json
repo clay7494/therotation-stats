@@ -1,0 +1,254 @@
+{
+  "generated": "2026-12-04 21:09 UTC",
+  "date": "2026-12-03",
+  "count": 8,
+  "drafts": [
+    {
+      "player": "Ava Utterback",
+      "school": "UCLA",
+      "position": "OH",
+      "game_id": "6645178",
+      "opponent": "Colorado St.",
+      "hook_priority": 3,
+      "top_hook": "season-high 16 kills",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "kills",
+          "text": "season-high 16 kills"
+        },
+        {
+          "priority": 5,
+          "stat": "kills",
+          "text": "tournament kills leader (32 total)"
+        },
+        {
+          "priority": 6,
+          "stat": "hitting_pct",
+          "text": "hit .448 tonight (season avg .108)"
+        }
+      ],
+      "stat_line": "16 kills (.448, 29 att), 1 ace, 13 digs",
+      "drafts": {
+        "x": "Ava Utterback: 16 kills (.448), 13 digs (UCLA vs. Colorado St.)\n\nSeason-high 16 kills. Can anyone slow her down?",
+        "threads": "Ava Utterback: 16 kills (.448), 13 digs (UCLA vs. Colorado St.)\n\nSeason-high 16 kills. Can anyone slow her down? Also: tournament kills leader (32 total).",
+        "instagram": "Ava Utterback: 16 kills (.448), 13 digs\n\nSeason-high 16 kills.",
+        "tiktok": "Fun fact: Season-high 16 kills."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645178"
+    },
+    {
+      "player": "Reagan Nelson",
+      "school": "Southeast Mo. St.",
+      "position": "OH",
+      "game_id": "6645183",
+      "opponent": "Louisville",
+      "hook_priority": 3,
+      "top_hook": "season-high 17 digs",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "digs",
+          "text": "season-high 17 digs"
+        },
+        {
+          "priority": 7,
+          "stat": "double_double",
+          "text": "double-double (12 kills, 17 digs) \u2014 15th of the season"
+        }
+      ],
+      "stat_line": "12 kills (.075, 40 att), 17 digs",
+      "drafts": {
+        "x": "Reagan Nelson: 17 digs, 12 kills (Southeast Mo. St. vs. Louisville)\n\nSeason-high 17 digs. Can anyone slow her down?",
+        "threads": "Reagan Nelson: 17 digs, 12 kills (Southeast Mo. St. vs. Louisville)\n\nSeason-high 17 digs. Can anyone slow her down? Also: double-double (12 kills, 17 digs) \u2014 15th of the season.",
+        "instagram": "Reagan Nelson: 17 digs, 12 kills\n\nSeason-high 17 digs.",
+        "tiktok": "Fun fact: Season-high 17 digs."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645183"
+    },
+    {
+      "player": "Molly Welge",
+      "school": "Marquette",
+      "position": "MB",
+      "game_id": "6645182",
+      "opponent": "Bowling Green",
+      "hook_priority": 3,
+      "top_hook": "season-high 11 kills",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "kills",
+          "text": "season-high 11 kills"
+        },
+        {
+          "priority": 6,
+          "stat": "hitting_pct",
+          "text": "hit .429 tonight (season avg .280)"
+        },
+        {
+          "priority": 6,
+          "stat": "kills_per_set",
+          "text": "3.7 kills/set tonight (season avg 1.7)"
+        }
+      ],
+      "stat_line": "11 kills (.429, 21 att), 1 ace, 4 blocks",
+      "drafts": {
+        "x": "Molly Welge: 11 kills (.429), 1 ace (Marquette vs. Bowling Green)\n\nSeason-high 11 kills. Can anyone slow her down?",
+        "threads": "Molly Welge: 11 kills (.429), 1 ace (Marquette vs. Bowling Green)\n\nSeason-high 11 kills. Can anyone slow her down? Also: hit .429 tonight (season avg .280).",
+        "instagram": "Molly Welge: 11 kills (.429), 1 ace\n\nSeason-high 11 kills.",
+        "tiktok": "Fun fact: Season-high 11 kills."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645182"
+    },
+    {
+      "player": "Kelli jo Burgess",
+      "school": "BYU",
+      "position": "MB",
+      "game_id": "6645195",
+      "opponent": "Utah Tech",
+      "hook_priority": 3,
+      "top_hook": "season-high 11 kills",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "kills",
+          "text": "season-high 11 kills"
+        },
+        {
+          "priority": 6,
+          "stat": "kills_per_set",
+          "text": "2.8 kills/set tonight (season avg 1.3)"
+        },
+        {
+          "priority": 7,
+          "stat": "double_double",
+          "text": "double-double (11 kills, 3.5 blocks) \u2014 1st of the season"
+        }
+      ],
+      "stat_line": "11 kills (.474, 19 att), 1 digs, 3.5 blocks",
+      "drafts": {
+        "x": "Kelli jo Burgess: 11 kills (.474) (BYU vs. Utah Tech)\n\nSeason-high 11 kills. Who's stopping her next round?",
+        "threads": "Kelli jo Burgess: 11 kills (.474) (BYU vs. Utah Tech)\n\nSeason-high 11 kills. Who's stopping her next round? Also: 2.8 kills/set tonight (season avg 1.3).",
+        "instagram": "Kelli jo Burgess: 11 kills (.474)\n\nSeason-high 11 kills.",
+        "tiktok": "Fun fact: Season-high 11 kills."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645195"
+    },
+    {
+      "player": "Gwen Crull",
+      "school": "Ball St.",
+      "position": "MB",
+      "game_id": "6645190",
+      "opponent": "Creighton",
+      "hook_priority": 3,
+      "top_hook": "season-high 11 kills",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "kills",
+          "text": "season-high 11 kills"
+        },
+        {
+          "priority": 6,
+          "stat": "kills_per_set",
+          "text": "2.8 kills/set tonight (season avg 1.7)"
+        }
+      ],
+      "stat_line": "11 kills (.409, 22 att), 1 digs",
+      "drafts": {
+        "x": "Gwen Crull: 11 kills (.409) (Ball St. vs. Creighton)\n\nSeason-high 11 kills. Can anyone slow her down?",
+        "threads": "Gwen Crull: 11 kills (.409) (Ball St. vs. Creighton)\n\nSeason-high 11 kills. Can anyone slow her down? Also: 2.8 kills/set tonight (season avg 1.7).",
+        "instagram": "Gwen Crull: 11 kills (.409)\n\nSeason-high 11 kills.",
+        "tiktok": "Fun fact: Season-high 11 kills."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645190"
+    },
+    {
+      "player": "Katherine St. john",
+      "school": "Southeast Mo. St.",
+      "position": "OH",
+      "game_id": "6645183",
+      "opponent": "Louisville",
+      "hook_priority": 3,
+      "top_hook": "season-high 10 kills",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "kills",
+          "text": "season-high 10 kills"
+        },
+        {
+          "priority": 6,
+          "stat": "kills_per_set",
+          "text": "2.5 kills/set tonight (season avg 1.2)"
+        }
+      ],
+      "stat_line": "10 kills (.103, 29 att), 1.5 blocks",
+      "drafts": {
+        "x": "Katherine St. john: 10 kills (.103) (Southeast Mo. St. vs. Louisville)\n\nSeason-high 10 kills. Who's stopping her next round?",
+        "threads": "Katherine St. john: 10 kills (.103) (Southeast Mo. St. vs. Louisville)\n\nSeason-high 10 kills. Who's stopping her next round? Also: 2.5 kills/set tonight (season avg 1.2).",
+        "instagram": "Katherine St. john: 10 kills (.103)\n\nSeason-high 10 kills.",
+        "tiktok": "Fun fact: Season-high 10 kills."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645183"
+    },
+    {
+      "player": "Maeva Schalk",
+      "school": "Arizona St.",
+      "position": "OH",
+      "game_id": "6645179",
+      "opponent": "San Diego",
+      "hook_priority": 3,
+      "top_hook": "season-high 16 digs",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "digs",
+          "text": "season-high 16 digs"
+        },
+        {
+          "priority": 7,
+          "stat": "double_double",
+          "text": "double-double (10 kills, 16 digs) \u2014 1st of the season"
+        }
+      ],
+      "stat_line": "10 kills (.182, 33 att), 1 ace, 16 digs, 2 blocks",
+      "drafts": {
+        "x": "Maeva Schalk: 16 digs, 10 kills (Arizona St. vs. San Diego)\n\nSeason-high 16 digs. Who's stopping her next round?",
+        "threads": "Maeva Schalk: 16 digs, 10 kills (Arizona St. vs. San Diego)\n\nSeason-high 16 digs. Who's stopping her next round? Also: double-double (10 kills, 16 digs) \u2014 1st of the season.",
+        "instagram": "Maeva Schalk: 16 digs, 10 kills\n\nSeason-high 16 digs.",
+        "tiktok": "Fun fact: Season-high 16 digs."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645179"
+    },
+    {
+      "player": "Isabella Costantini",
+      "school": "Arizona St.",
+      "position": "S",
+      "game_id": "6645179",
+      "opponent": "San Diego",
+      "hook_priority": 3,
+      "top_hook": "season-high 15 digs",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "digs",
+          "text": "season-high 15 digs"
+        },
+        {
+          "priority": 7,
+          "stat": "double_double",
+          "text": "double-double (15 digs, 41 assists) \u2014 4th of the season"
+        }
+      ],
+      "stat_line": "1 kills, 41 assists, 1 ace, 15 digs",
+      "drafts": {
+        "x": "Isabella Costantini: 15 digs, 41 assists (Arizona St. vs. San Diego)\n\nSeason-high 15 digs. Can anyone slow her down?",
+        "threads": "Isabella Costantini: 15 digs, 41 assists (Arizona St. vs. San Diego)\n\nSeason-high 15 digs. Can anyone slow her down? Also: double-double (15 digs, 41 assists) \u2014 4th of the season.",
+        "instagram": "Isabella Costantini: 15 digs, 41 assists\n\nSeason-high 15 digs.",
+        "tiktok": "Fun fact: Season-high 15 digs."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645179"
+    }
+  ]
+}

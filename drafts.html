@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reply Drafts — the Rotation</title>
+<style>
+:root {
+  --bg: #ffffff; --band: #f3f3f1; --card: #ffffff;
+  --ink: #141414; --mute: #5f5f5b; --line: #e4e4e0;
+  --rust: #b04b17; --green: #1a7a3c;
+  font-size: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121212; --band: #1b1b1a; --card: #1f1f1e;
+          --ink: #f1f0ec; --mute: #a8a7a1; --line: #33332f; --rust: #e0805e; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink);
+       font: 15px/1.5 Inter, system-ui, sans-serif; }
+a { color: var(--rust); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── layout ── */
+.top-bar { border-bottom: 1px solid var(--line); padding: 10px 16px;
+           display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top-bar .logo { font: 700 18px/1 Georgia, serif; }
+.top-bar .meta { font-size: 13px; color: var(--mute); }
+main { max-width: 680px; margin: 0 auto; padding: 20px 16px 60px; }
+#empty { text-align: center; color: var(--mute); padding: 60px 20px; }
+
+/* ── draft card ── */
+.draft { border: 1px solid var(--line); border-radius: 10px;
+         background: var(--card); margin-bottom: 20px; overflow: hidden; }
+.draft-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.draft-head .name { font-weight: 700; font-size: 17px; }
+.draft-head .meta { font-size: 13px; color: var(--mute); margin-top: 2px; }
+.draft-head .hook { display: inline-block; margin-top: 8px; padding: 2px 8px;
+                    background: var(--band); border-radius: 4px;
+                    font-size: 12px; font-weight: 600; color: var(--rust); }
+
+/* ── platform tabs ── */
+.tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+       white-space: nowrap; color: var(--mute); border-bottom: 2px solid transparent;
+       background: none; border-top: none; border-left: none; border-right: none; }
+.tab:hover { color: var(--ink); }
+.tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* ── draft text ── */
+.panels { padding: 14px 16px 12px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.draft-text { white-space: pre-wrap; font-size: 14px; line-height: 1.6;
+              background: var(--band); border-radius: 6px; padding: 12px 14px;
+              min-height: 60px; }
+.char-count { font-size: 12px; color: var(--mute); margin-top: 6px; }
+
+/* ── copy button ── */
+.copy-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.copy-btn { padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600;
+            cursor: pointer; border: 1px solid var(--line);
+            background: var(--ink); color: var(--bg); transition: opacity .15s; }
+.copy-btn:hover { opacity: .8; }
+.copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+.boxscore-link { font-size: 13px; padding: 7px 12px; border-radius: 6px;
+                 border: 1px solid var(--line); color: var(--ink); background: none;
+                 cursor: pointer; text-decoration: none; display: inline-block; }
+.boxscore-link:hover { background: var(--band); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <span class="logo">the Rotation</span>
+  <span class="meta" id="top-meta">Reply Drafts</span>
+</div>
+
+<main>
+  <div id="empty" style="display:none">
+    <p style="font-size:18px; font-weight:700; margin-bottom:8px">No drafts yet</p>
+    <p>Drafts are generated nightly after tournament games finish.</p>
+  </div>
+  <div id="list"></div>
+</main>
+
+<script>
+const PLATFORMS = [
+  { key: "x",         label: "X",         limit: 280 },
+  { key: "threads",   label: "Threads",   limit: 300 },
+  { key: "instagram", label: "Instagram", limit: 500 },
+  { key: "tiktok",    label: "TikTok",    limit: 150 },
+];
+
+function esc(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function buildCard(d, idx) {
+  const tabsHtml = PLATFORMS.map((p, i) =>
+    `<button class="tab${i===0?' active':''}" data-card="${idx}" data-plat="${p.key}">${p.label}</button>`
+  ).join("");
+
+  const panelsHtml = PLATFORMS.map((p, i) => {
+    const text  = d.drafts[p.key] || "";
+    const chars = text.length;
+    const over  = chars > p.limit ? ` style="color:#c0392b"` : "";
+    return `
+      <div class="panel${i===0?' active':''}" data-card="${idx}" data-plat="${p.key}">
+        <div class="draft-text" id="text-${idx}-${p.key}">${esc(text)}</div>
+        <div class="char-count"${over}>${chars} / ${p.limit}</div>
+        <div class="copy-row">
+          <a class="boxscore-link" href="${esc(d.box_score_url)}" target="_blank" rel="noopener">
+            Box score ↗
+          </a>
+          <button class="copy-btn" data-card="${idx}" data-plat="${p.key}">Copy</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  const hooksHtml = (d.hooks || []).slice(0,2).map(h =>
+    `<span class="hook">[${h.priority}] ${esc(h.text)}</span>`
+  ).join(" ");
+
+  return `
+    <div class="draft" id="card-${idx}">
+      <div class="draft-head">
+        <div class="name">${esc(d.player)}</div>
+        <div class="meta">${esc(d.school)} · ${esc(d.position||'')} · vs. ${esc(d.opponent||'')}</div>
+        <div style="margin-top:6px">${hooksHtml}</div>
+        <div style="font-size:13px;color:var(--mute);margin-top:6px">${esc(d.stat_line)}</div>
+      </div>
+      <div class="tabs">${tabsHtml}</div>
+      <div class="panels">${panelsHtml}</div>
+    </div>`;
+}
+
+// Tab switching
+document.addEventListener("click", e => {
+  const tab = e.target.closest(".tab");
+  if (tab) {
+    const card = tab.dataset.card;
+    const plat = tab.dataset.plat;
+    document.querySelectorAll(`.tab[data-card="${card}"]`).forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(`.panel[data-card="${card}"]`).forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelector(`.panel[data-card="${card}"][data-plat="${plat}"]`).classList.add("active");
+    return;
+  }
+
+  const btn = e.target.closest(".copy-btn");
+  if (btn) {
+    const text = document.getElementById(`text-${btn.dataset.card}-${btn.dataset.plat}`)?.innerText || "";
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 2000);
+    });
+  }
+});
+
+// Load drafts
+fetch("drafts.json?" + Date.now())
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(data => {
+    const meta = document.getElementById("top-meta");
+    if (data.date) {
+      const d = new Date(data.date + "T12:00:00");
+      meta.textContent = `${data.count} draft${data.count!==1?'s':''} · ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`;
+    }
+    if (!data.drafts || !data.drafts.length) {
+      document.getElementById("empty").style.display = "";
+      return;
+    }
+    document.getElementById("list").innerHTML = data.drafts.map(buildCard).join("");
+  })
+  .catch(() => { document.getElementById("empty").style.display = ""; });
+</script>
+</body>
+</html>

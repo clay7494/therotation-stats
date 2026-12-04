@@ -58,15 +58,42 @@ jobs:
           # Refresh tournament win chances with the new ratings (skipped when there's no bracket)
           python scripts/build_bracket.py --rankings rankings.json --out bracket.json || echo "No bracket to update."
 
+      - name: Generate reply drafts
+        run: python scripts/scanner.py
+        continue-on-error: true  # never block the stats publish if scanner fails
+
       - name: Publish
+        id: publish
         run: |
-          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json)" ]; then
-            echo "No change in the leaders or rankings; nothing to publish."
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json)" ]; then
+            echo "No change in the leaders, rankings, or drafts; nothing to publish."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json bracket.json
+          git add leaders.json rankings.json bracket.json drafts.json
           git commit -m "Update stats through $END"
           git pull --rebase
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Notify via Pushover
+        if: steps.publish.outputs.changed == 'true' && env.PUSHOVER_TOKEN != ''
+        env:
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          PUSHOVER_USER:  ${{ secrets.PUSHOVER_USER }}
+        run: |
+          COUNT=$(python -c "import json; d=json.load(open('drafts.json')); print(d.get('count',0))" 2>/dev/null || echo "0")
+          DATE=$(python -c "import json; d=json.load(open('drafts.json')); print(d.get('date',''))" 2>/dev/null || echo "")
+          if [ "$COUNT" -gt 0 ] 2>/dev/null; then
+            curl -s \
+              --form-string "token=$PUSHOVER_TOKEN" \
+              --form-string "user=$PUSHOVER_USER" \
+              --form-string "title=the Rotation: $COUNT draft$([ "$COUNT" = "1" ] || echo 's') ready" \
+              --form-string "message=$COUNT reply draft$([ "$COUNT" = "1" ] || echo 's') from $DATE" \
+              --form-string "url=https://clay7494.github.io/therotation-stats/drafts.html" \
+              --form-string "url_title=Review drafts" \
+              --form-string "priority=0" \
+              https://api.pushover.net/1/messages.json
+          fi
