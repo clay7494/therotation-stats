@@ -1,21 +1,26 @@
-# Keeps bracket.json (NCAA tournament bracket, results and win chances) current
-# for therotationvb.com/bracket: results, set scores and box-score stats.
-# Runs every 5 minutes, Dec. 3-21, on GitHub's servers (GitHub can run scheduled
-# jobs a few minutes late when it is busy).
-# Only commits when a result, time or matchup actually changed.
-# To run it now: GitHub repo -> Actions -> "Update bracket" -> Run workflow.
+# Keeps bracket.json (NCAA tournament bracket: results, set scores, box-score
+# stats and win chances) current for therotationvb.com/bracket and the homepage
+# scores strip.
+#
+# GitHub starts scheduled jobs late or skips them when it is busy, so instead of
+# relying on a run every few minutes, each run stays on and refreshes the bracket
+# every 2 minutes for as long as a match is live or starts within the next 90
+# minutes (up to about 5 hours 45 minutes per run). The schedule below only has to
+# start it now and then; a run that finds nothing going on ends right away.
+# To start it by hand: GitHub repo -> Actions -> "Update bracket" -> Run workflow.
 name: Update bracket
 
 on:
   schedule:
-    - cron: "*/5 * 3-21 12 *"
+    - cron: "*/10 * 3-21 12 *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# Only one copy runs at a time; a newer start waits for the running one.
 concurrency:
-  group: publish-data
+  group: bracket-live
   cancel-in-progress: false
 
 env:
@@ -24,7 +29,7 @@ env:
 jobs:
   bracket:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
 
@@ -32,18 +37,33 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build bracket
-        run: python scripts/build_bracket.py --rankings rankings.json --out bracket.json
-
-      - name: Publish
+      - name: Refresh while matches are on
         run: |
-          if [ -z "$(git status --porcelain -- bracket.json)" ]; then
-            echo "No change in the bracket; nothing to publish."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add bracket.json
-          git commit -m "Update bracket"
-          git pull --rebase
-          git push
+          end=$((SECONDS + 20700))
+          while :; do
+            # start each pass from what's published, so pushes from the daily
+            # stats run never conflict with this one
+            git fetch -q origin main && git reset -q --hard origin/main
+            if python scripts/build_bracket.py --rankings rankings.json --out bracket.json; then
+              if [ -n "$(git status --porcelain -- bracket.json)" ]; then
+                git add bracket.json
+                git commit -q -m "Update bracket"
+                git push -q origin HEAD:main || echo "Push failed; will retry next pass."
+              fi
+            else
+              echo "Bracket build failed; will retry next pass."
+            fi
+            python - <<'EOF' || break
+          import json, sys, time
+          d = json.load(open("bracket.json"))
+          now = time.time()
+          busy = any(g["state"] == "live" or (g["state"] == "pre" and g.get("epoch") and now - 3600 < g["epoch"] < now + 5400)
+                     for g in d["games"] if len(g.get("teams") or []) == 2)
+          print("Matches on or coming up; staying on." if busy else "Nothing live or starting soon; stopping.")
+          sys.exit(0 if busy else 1)
+          EOF
+            [ $SECONDS -lt $end ] || break
+            sleep 120
+          done
