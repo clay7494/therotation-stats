@@ -158,6 +158,26 @@ def main():
             "teams": teams,
         }
 
+    # NCAA's feed sometimes leaves a finished match marked live (or without a
+    # winner) for a long time. Call it final when a team has won three sets, or
+    # when one of its teams already shows up in the next round's slot.
+    settled = set()
+    for g in games.values():
+        if g["state"] == "final" or len(g["teams"]) != 2:
+            continue
+        won = [t for t in g["teams"] if (num(t["score"]) or 0) >= 3]
+        nxt = games.get(g["next"]) if g["next"] else None
+        moved = [t for t in g["teams"]
+                 if nxt and any(u["seo"] == t["seo"] for u in nxt["teams"])]
+        winner = won[0] if len(won) == 1 else moved[0] if len(moved) == 1 else None
+        if winner:
+            g["state"] = "final"
+            for t in g["teams"]:
+                t["win"] = t is winner
+            settled.add(g["id"])
+    if settled:
+        print("Marked final (feed still showed them unfinished):", sorted(settled))
+
     # feeders: which game sends its winner into the top / bottom slot of each game
     feed = {}
     for g in games.values():
@@ -288,6 +308,8 @@ def main():
                 if k in prev:
                     g[k] = prev[k]
         time.sleep(0.25)
+    for gid in settled:
+        games[gid]["period"] = "Final"
 
     out = {
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
