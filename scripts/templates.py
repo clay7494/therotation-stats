@@ -29,8 +29,10 @@ def _n(v):
 def _pct(v):
     """Format hitting percentage: .370, -.080 (no leading + for positive)."""
     f = float(v or 0)
+    if f >= 1:
+        return f"{f:.3f}"                        # 1.000
     if f < 0:
-        return f"{f:.3f}"   # e.g. "-0.080" → "-.080" after strip
+        return f"-.{int(round(-f * 1000)):03d}"  # -.080
     return f".{int(round(f * 1000)):03d}"
 
 
@@ -57,7 +59,7 @@ def stat_line(ml):
     kills    = int(_n(ml.get("kills")))
     errors   = int(_n(ml.get("attackErrors")))
     attempts = int(_n(ml.get("attackAttempts")))
-    hit_pct  = _n(ml.get("hittingPercentage"))
+    hit_pct  = (kills - errors) / attempts if attempts else _n(ml.get("hittingPercentage"))
     assists  = int(_n(ml.get("assists")))
     aces     = int(_n(ml.get("serviceAces")))
     digs     = int(_n(ml.get("digs")))
@@ -65,20 +67,23 @@ def stat_line(ml):
     ba       = _n(ml.get("blockAssists"))
     blocks   = bs + 0.5 * ba
 
+    def n_of(v, word):  # "1 kill", "2 kills", "1.5 blocks"
+        return f"{v} {word}" + ("" if v == 1 else "s")
+
     parts = []
     if attempts >= 10:
-        parts.append(f"{kills} kills ({_pct(hit_pct)}, {attempts} att)")
+        parts.append(f"{n_of(kills, 'kill')} ({_pct(hit_pct)}, {attempts} att)")
     elif kills > 0:
-        parts.append(f"{kills} kills")
+        parts.append(n_of(kills, "kill"))
     if assists >= 10:
         parts.append(f"{assists} assists")
     if aces > 0:
         parts.append(f"{aces} ace{'s' if aces != 1 else ''}")
     if digs > 0:
-        parts.append(f"{digs} digs")
+        parts.append(n_of(digs, "dig"))
     if blocks > 0:
         label = f"{blocks:.1f}" if blocks % 1 else str(int(blocks))
-        parts.append(f"{label} blocks")
+        parts.append(f"{label} block" + ("" if blocks == 1 else "s"))
     return ", ".join(parts)
 
 

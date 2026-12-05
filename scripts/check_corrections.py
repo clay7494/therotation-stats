@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from collect_ncaa_stats import fetch_json, parse_boxscore
+from names import name_key
 
 REPO_ROOT  = Path(__file__).parent.parent
 DRAFTS     = REPO_ROOT / "drafts.json"
@@ -153,13 +154,12 @@ def main():
                 draft["correction"] = None
                 continue
 
-            # Find this player in the live box score
-            # Try exact match first, then fuzzy on last name
-            live_row = None
-            for (tid, name), row in live_players.items():
-                if name == player_name:
-                    live_row = row
-                    break
+            # Find this player in the live box score. Names are compared without
+            # case/hyphens because the feed changes capitals from day to day.
+            team_id  = str(draft.get("team_id", ""))
+            matches  = [row for (tid, name), row in live_players.items()
+                        if name_key(name) == name_key(player_name) and (not team_id or tid == team_id)]
+            live_row = matches[0] if len(matches) == 1 else None
 
             if live_row is None:
                 print(f"  {player_name}: not found in live box score (may be unnamed)")

@@ -18,6 +18,9 @@ import json
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from names import name_key  # one player even when the feed changes her capitals
 
 DATA_DIR = Path("data")
 SITE_DIR = Path("site")
@@ -53,7 +56,7 @@ def main():
     players = {}
     for r in rows:
         name = r["player"].strip()
-        key = (r["team_id"], name or "#" + r["number"])
+        key = (r["team_id"], name_key(name) if name else "#" + r["number"])
         p = players.setdefault(key, {
             "name": name or f"#{r['number']}",
             "named": bool(name),

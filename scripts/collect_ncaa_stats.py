@@ -24,6 +24,8 @@ from pathlib import Path
 
 import requests
 
+from names import canonical_names, name_key
+
 BASE_URL = "https://ncaa-api.henrygd.me"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 REQUEST_GAP = 0.4  # seconds between live requests; the public API allows ~3/sec
@@ -211,6 +213,9 @@ def main():
     ap.add_argument("--division", default="d1")
     ap.add_argument("--refresh", action="store_true",
                     help="re-download scoreboards even if cached (box scores of final matches stay cached)")
+    ap.add_argument("--recheck-days", type=int, default=3,
+                    help="re-download box scores from the last N days so NCAA stat corrections "
+                         "are picked up (default 3; 0 = trust the cache)")
     args = ap.parse_args()
 
     start = datetime.strptime(args.start, "%Y-%m-%d").date()
@@ -218,12 +223,16 @@ def main():
     today = date.today()
 
     all_matches, all_players, all_sets, all_totals = [], [], [], []
+    missing = []  # final matches with no box score: their stats would be silently absent
+    recheck_from = end - timedelta(days=args.recheck_days - 1) if args.recheck_days > 0 else None
 
     for day in daterange(start, end):
         y, m, d = f"{day.year}", f"{day.month:02d}", f"{day.day:02d}"
         sb_cache = RAW_DIR / args.sport / args.division / f"scoreboard_{day.isoformat()}.json"
         # Always refresh today's/future scoreboards; past days can come from cache
-        use_cache = not args.refresh and day < today
+        # and re-check the last few days, so a scoreboard saved while matches were
+        # still on can't hide a finished match
+        use_cache = not args.refresh and day < today and not (recheck_from and day >= recheck_from)
         sb = fetch_json(f"/scoreboard/{args.sport}/{args.division}/{y}/{m}/{d}/all-conf", sb_cache, use_cache)
         if not sb:
             print(f"{day}: no scoreboard")
@@ -236,17 +245,42 @@ def main():
 
         for i, mt in enumerate(finals, 1):
             box_cache = RAW_DIR / "boxscores" / f"{mt['game_id']}.json"
-            box = fetch_json(f"/game/{mt['game_id']}/boxscore", box_cache)
-            if not box:
-                continue
-            p, s, t = parse_boxscore(box, mt)
+            fresh = recheck_from is not None and day >= recheck_from
+            box = fetch_json(f"/game/{mt['game_id']}/boxscore", box_cache, use_cache=not fresh)
+            if not box and fresh and box_cache.exists():
+                print(f"    {mt['game_id']}: re-download failed; using the saved box score")
+                box = json.loads(box_cache.read_text())
+            p, s, t = parse_boxscore(box, mt) if box else ([], [], [])
+            have = {r.get("team_seo") for r in p}
+            gone = [seo for seo in (mt.get("home_seo"), mt.get("away_seo")) if seo and seo not in have]
+            if gone:
+                missing.append({"game_id": mt["game_id"], "date": mt["date"], "teams": gone})
+                print(f"    WARNING: no player stats for {', '.join(gone)} in {mt['game_id']}")
             all_players.extend(p)
             all_sets.extend(s)
             all_totals.extend(t)
             if i % 10 == 0 or i == len(finals):
                 print(f"    box scores: {i}/{len(finals)}")
 
+    # One spelling per player for the whole season (see names.py)
+    canon = canonical_names(all_players)
+    renamed = 0
+    for r in all_players:
+        name = (r.get("player") or "").strip()
+        if name:
+            best = canon[(str(r["team_id"]), name_key(name))]
+            if best != r["player"]:
+                r["player"] = best
+                renamed += 1
+    print(f"Player names: {renamed} rows respelled to the season spelling")
+    if missing:
+        print(f"WARNING: {len(missing)} final match(es) have no box score; "
+              "history-based draft claims are held back for those teams")
+
     DATA_DIR.mkdir(exist_ok=True)
+    (DATA_DIR / "missing_boxscores.json").write_text(json.dumps(missing, indent=1))
+    (DATA_DIR / "player_names.json").write_text(json.dumps(
+        {f"{t}|{k}": v for (t, k), v in sorted(canon.items())}, indent=0, ensure_ascii=False))
     write_csv(DATA_DIR / "matches.csv", all_matches)
     write_csv(DATA_DIR / "player_stats.csv", all_players)
     write_csv(DATA_DIR / "team_sets.csv", all_sets)

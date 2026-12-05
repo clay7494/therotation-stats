@@ -22,11 +22,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from hooks import TOURNEY_START, find_hooks
+from names import name_key
 from templates import draft_all, stat_line
 
 REPO_ROOT  = Path(__file__).parent.parent
 BRACKET    = REPO_ROOT / "bracket.json"
 STATS_CSV  = REPO_ROOT / "data" / "player_stats.csv"
+MATCHES_CSV = REPO_ROOT / "data" / "matches.csv"
+MISSING    = REPO_ROOT / "data" / "missing_boxscores.json"
+
+# A player must appear in at least this share of her team's earlier matches
+# before we claim a season high, streak or season average. Fewer usually means
+# her name didn't match across box scores, so her history would be incomplete.
+MIN_SHARE = 0.5
 DRAFTS_OUT = REPO_ROOT / "drafts.json"
 
 
@@ -64,7 +72,7 @@ def load_all_stats():
 
     with STATS_CSV.open(newline="") as f:
         for row in csv.DictReader(f):
-            key = (row.get("team_id", ""), row.get("player", ""))
+            key = (str(row.get("team_id", "")), name_key(row.get("player", "")))
             by_player[key].append(row)
             if row.get("date", "") >= TOURNEY_START:
                 tourney_rows.append(row)
@@ -105,6 +113,21 @@ def scan_date(target_date, by_player, tourney_rows, top_n):
     bracket_by_id = {_game_id_from_url(g["url"]): g for g in target_games}
     target_game_ids = set(bracket_by_id)
 
+    # History checks: each team's earlier matches, and which have no box score
+    team_games = defaultdict(set)      # team_id -> {(date, game_id)} with box scores
+    for rows in by_player.values():
+        for row in rows:
+            team_games[str(row.get("team_id", ""))].add((row.get("date", ""), str(row.get("game_id", ""))))
+    missing = json.loads(MISSING.read_text()) if MISSING.exists() else []
+    missing_teams = defaultdict(int)   # team seo -> matches without its box score, on/before target date
+    for m in missing:
+        if m.get("date", "") <= target_date:
+            for t in m.get("teams", []):
+                missing_teams[t] += 1
+    tourney_missing = [m for m in missing if TOURNEY_START <= m.get("date", "") <= target_date]
+    if missing:
+        print(f"Missing box scores on or before {target_date}: {sum(1 for m in missing if m.get('date','') <= target_date)}")
+
     # Pull all player rows for these games from the CSV
     game_rows = defaultdict(list)  # game_id -> [player rows]
     for rows in by_player.values():
@@ -136,11 +159,29 @@ def scan_date(target_date, by_player, tourney_rows, top_n):
                 None,
             )
 
-            season_log  = by_player.get((team_id, player_name), [])
+            season_log  = by_player.get((str(team_id), name_key(player_name)), [])
             match_line  = dict(row)
             match_line["game_id"] = game_id
+            # Hitting % from the box score's own counts, not the feed's rounded field
+            att = _n(row.get("attackAttempts"))
+            if att > 0:
+                match_line["hittingPercentage"] = (_n(row.get("kills")) - _n(row.get("attackErrors"))) / att
 
-            hooks = find_hooks(match_line, season_log, tourney_rows)
+            date = row.get("date", "")
+            team_before = {g for d, g in team_games[str(team_id)] if d <= date and g != game_id}
+            mine_before = {str(r.get("game_id")) for r in season_log
+                           if r.get("date", "") <= date and str(r.get("game_id")) != game_id}
+            seo = row.get("team_seo", "")
+            history_ok = (missing_teams.get(seo, 0) == 0
+                          and len(mine_before) >= MIN_SHARE * len(team_before))
+            if not history_ok:
+                print(f"  {player_name} ({school}): history incomplete "
+                      f"({len(mine_before)} of {len(team_before)} team matches"
+                      f"{', missing box scores' if missing_teams.get(seo) else ''}); "
+                      "season-based claims held back")
+
+            hooks = find_hooks(match_line, season_log, tourney_rows,
+                               history_ok=history_ok, tourney_ok=not tourney_missing)
             if not hooks:
                 continue
 
@@ -155,6 +196,7 @@ def scan_date(target_date, by_player, tourney_rows, top_n):
 
             results.append({
                 "player":         player_name,
+                "team_id":        str(team_id),
                 "school":         school,
                 "position":       position,
                 "game_id":        game_id,
@@ -173,7 +215,7 @@ def scan_date(target_date, by_player, tourney_rows, top_n):
     # Sort: rarest hook first, then by kills desc as tiebreaker
     results.sort(key=lambda r: (r["hook_priority"], -_n(
         next((p.get("kills") for rows in by_player.values()
-              for p in rows if p.get("player") == r["player"]
+              for p in rows if name_key(p.get("player")) == name_key(r["player"])
               and str(p.get("game_id")) == r["game_id"]), None) or 0
     )))
 

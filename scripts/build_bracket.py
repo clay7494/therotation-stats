@@ -26,6 +26,15 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from names import display_name
+
+# Season spellings of player names, written by the daily stats run. The live feed
+# sometimes drops capitals ("Little chambers"); this puts them back.
+NAMES_FILE = Path(__file__).parent.parent / "player_names.json"
+CANON = json.loads(NAMES_FILE.read_text()) if NAMES_FILE.exists() else {}
+
 API = "https://ncaa-api.henrygd.me/brackets/volleyball-women/d1/{year}"
 GAME_API = "https://ncaa-api.henrygd.me/game/{id}"
 # The feed doesn't name the regions, so name them here by their No. 1 seed.
@@ -77,7 +86,8 @@ def game_detail(cid, seos):
     bx = get_json(GAME_API.format(id=cid) + "/boxscore")
     box = {}
     for tb in bx.get("teamBoxscore") or []:
-        seo = team_of.get(str(tb.get("teamId")))
+        tid = str(tb.get("teamId"))
+        seo = team_of.get(tid)
         ts = tb.get("teamStats") or {}
         players = tb.get("playerStats") or []
 
@@ -86,7 +96,8 @@ def game_detail(cid, seos):
             if not best or num(best.get(key)) <= 0:
                 return None
             v = num(best.get(key))
-            return {"stat": label, "name": f'{best.get("firstName", "")} {best.get("lastName", "")}'.strip(),
+            raw = f'{best.get("firstName", "")} {best.get("lastName", "")}'.strip()
+            return {"stat": label, "name": display_name(tid, raw, CANON), "tid": tid,
                     "value": int(v) if v.is_integer() else v}
 
         box[seo] = {
@@ -124,6 +135,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--year", type=int, default=datetime.now().year)
     ap.add_argument("--rankings", default=str(SITE_DIR / "rankings.json"))
+    ap.add_argument("--refresh-finals", action="store_true",
+                    help="re-download finished matches too, to pick up NCAA stat corrections "
+                         "(the daily stats run does this; live updates reuse them)")
     ap.add_argument("--out", default=str(SITE_DIR / "bracket.json"))
     args = ap.parse_args()
 
@@ -294,10 +308,14 @@ def main():
         if g["state"] == "pre" or len(g["teams"]) < 2 or not g["url"]:
             continue
         prev = old_games.get(g["id"], {})
-        if g["state"] == "final" and prev.get("state") == "final" and prev.get("box"):
+        leaders = [l for b in prev.get("box") or [] for l in b.get("leaders", [])]
+        if (g["state"] == "final" and prev.get("state") == "final" and prev.get("box")
+                and not args.refresh_finals and all("tid" in l for l in leaders)):
             for k in ("sets", "period", "box"):
                 if k in prev:
                     g[k] = prev[k]
+            for l in leaders:   # names may have a better spelling since
+                l["name"] = display_name(l["tid"], l["name"], CANON)
             continue
         try:
             g.update(game_detail(g["url"].rsplit("/", 1)[-1], [t["seo"] for t in g["teams"]]))

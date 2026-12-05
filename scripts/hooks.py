@@ -9,8 +9,23 @@ A hook is a stat-based observation ranked by rarity:
   7 = double-double / triple-double
 
 Career high (priority 2) is omitted — no multi-year data yet.
+
+Accuracy rules (each one fixed a wrong claim in a published draft):
+  - players are matched by names.name_key, so "Little chambers" and
+    "Little Chambers" are one player;
+  - only matches on or before this one count as history;
+  - claims that compare against a player's history (season high, streak,
+    season average, Nth double-double) are made only when that history is
+    complete: pass history_ok=False when a box score is missing or the player
+    appears in too few of the team's matches to trust the name match;
+  - the tournament total counts this match once;
+  - double-double = 10+ in two of kills, assists, digs, blocks, aces (the
+    standard definition); season averages are season totals, not an average
+    of match averages.
 """
 from collections import defaultdict, namedtuple
+
+from names import name_key
 
 TOURNEY_START = "2026-12-01"
 
@@ -28,8 +43,10 @@ def _n(v):
 
 def _fmt_pct(v):
     f = float(v or 0)
+    if f >= 1:
+        return f"{f:.3f}"                        # 1.000
     if f < 0:
-        return f"{f:.3f}"
+        return f"-.{int(round(-f * 1000)):03d}"  # -.080
     return f".{int(round(f * 1000)):03d}"
 
 
@@ -54,18 +71,30 @@ def _streak_len(prev, stat, min_val):
     return streak
 
 
+DD_STATS = ("kills", "assists", "digs", "blocks", "aces")
+
+
+def _dd_values(row):
+    return {"kills": _n(row.get("kills")), "assists": _n(row.get("assists")),
+            "digs": _n(row.get("digs")), "blocks": _blocks(row),
+            "aces": _n(row.get("serviceAces"))}
+
+
 def _dd_legs(row):
-    n = 0
-    if _n(row.get("kills")) >= 10:   n += 1
-    if _n(row.get("digs")) >= 10:    n += 1
-    if _n(row.get("assists")) >= 30: n += 1
-    if _blocks(row) >= 3:            n += 1
-    return n
+    return sum(1 for v in _dd_values(row).values() if v >= 10)
+
+
+def _num_label(v):
+    return f"{v:.1f}" if v % 1 else str(int(v))
+
+
+def _player_key(row):
+    return (str(row.get("team_id", "")), name_key(row.get("player", "")))
 
 
 # ---------- public API ----------
 
-def find_hooks(match_line, season_log, tourney_log=None):
+def find_hooks(match_line, season_log, tourney_log=None, history_ok=True, tourney_ok=True):
     """
     Return list of Hooks sorted by priority ascending (rarest first).
 
@@ -74,6 +103,8 @@ def find_hooks(match_line, season_log, tourney_log=None):
                    current match; it is excluded automatically by game_id)
     tourney_log  – list of ALL players' tournament match dicts (for leader check);
                    pass None or [] to skip
+    history_ok   – False holds back claims that depend on the player's full season
+    tourney_ok   – False holds back the tournament-leader claim
     """
     hooks = []
     tourney_log = tourney_log or []
@@ -87,7 +118,11 @@ def find_hooks(match_line, season_log, tourney_log=None):
     blocks   = _blocks(match_line)
     game_id  = str(match_line.get("game_id", ""))
 
-    prev = [r for r in season_log if str(r.get("game_id", "")) != game_id]
+    date     = match_line.get("date") or "9999-12-31"
+    prev = [r for r in season_log
+            if str(r.get("game_id", "")) != game_id and (r.get("date") or "") <= date]
+    if not history_ok:
+        prev = []
 
     # ── Priority 3: Season high ──────────────────────────────────────────────
     for stat, val, min_val in [
@@ -101,8 +136,7 @@ def find_hooks(match_line, season_log, tourney_log=None):
 
     if blocks >= 3 and prev:
         if blocks > max(_blocks(r) for r in prev):
-            label = f"{blocks:.1f}" if blocks % 1 else str(int(blocks))
-            hooks.append(Hook(3, "blocks", f"season-high {label} blocks"))
+            hooks.append(Hook(3, "blocks", f"season-high {_num_label(blocks)} blocks"))
 
     # ── Priority 4: Streak ───────────────────────────────────────────────────
     for stat, val, min_val in [
@@ -110,18 +144,21 @@ def find_hooks(match_line, season_log, tourney_log=None):
         ("digs",    digs,    20),
         ("assists", assists, 40),
     ]:
-        streak = _streak_len(prev, stat, min_val)
+        streak = _streak_len(prev, stat, min_val) if val >= min_val else 0
         if streak >= 2:
             hooks.append(Hook(4, stat,
                 f"{_ordinal(streak + 1)} straight match with {min_val}+ {stat}"))
 
     # ── Priority 5: Tournament kills leader ─────────────────────────────────
-    if tourney_log and kills >= 10:
-        my_key = (str(match_line.get("team_id", "")), match_line.get("player", ""))
+    if tourney_log and tourney_ok and kills >= 10:
+        my_key = _player_key(match_line)
         totals = defaultdict(float)
         for r in tourney_log:
-            k = (str(r.get("team_id", "")), r.get("player", ""))
-            totals[k] += _n(r.get("kills"))
+            if (r.get("date") or "") > date:
+                continue  # later rounds don't count yet
+            if _player_key(r) == my_key and str(r.get("game_id", "")) == game_id:
+                continue  # this match is added once, below
+            totals[_player_key(r)] += _n(r.get("kills"))
         totals[my_key] += kills
         best_other = max((v for k, v in totals.items() if k != my_key), default=0)
         if totals[my_key] > best_other:
@@ -130,39 +167,39 @@ def find_hooks(match_line, season_log, tourney_log=None):
 
     # ── Priority 6: Well above season average ───────────────────────────────
     if prev:
-        if kills >= 10 and attempts >= 10:
-            avg_hit = sum(_n(r.get("hittingPercentage")) for r in prev) / len(prev)
+        p_att = sum(_n(r.get("attackAttempts")) for r in prev)
+        if kills >= 10 and attempts >= 10 and p_att > 0:
+            avg_hit = (sum(_n(r.get("kills")) for r in prev)
+                       - sum(_n(r.get("attackErrors")) for r in prev)) / p_att
             if avg_hit > 0 and hit_pct >= avg_hit * 1.3:
                 h = _fmt_pct(hit_pct)
                 a = _fmt_pct(avg_hit)
                 hooks.append(Hook(6, "hitting_pct",
                     f"hit {h} tonight (season avg {a})"))
 
-        if kills >= 10:
-            avg_kps = sum(
-                _n(r.get("kills")) / max(_n(r.get("gamesPlayed")), 1)
-                for r in prev
-            ) / len(prev)
+        p_sets = sum(_n(r.get("gamesPlayed")) for r in prev)
+        if kills >= 10 and p_sets > 0:
+            avg_kps = sum(_n(r.get("kills")) for r in prev) / p_sets
             kps = kills / sets
             if avg_kps > 0 and kps >= avg_kps * 1.3:
                 hooks.append(Hook(6, "kills_per_set",
                     f"{kps:.1f} kills/set tonight (season avg {avg_kps:.1f})"))
 
     # ── Priority 7: Double-double / triple-double ────────────────────────────
-    dd = []
-    if kills >= 10:   dd.append((int(kills),        "kills"))
-    if digs >= 10:    dd.append((int(digs),          "digs"))
-    if assists >= 30: dd.append((int(assists),       "assists"))
-    if blocks >= 3:   dd.append((round(blocks, 1),   "blocks"))
+    vals = _dd_values(match_line)
+    dd = [(_num_label(vals[s]), s) for s in DD_STATS if vals[s] >= 10]
 
     if len(dd) >= 3:
-        parts = ", ".join(f"{v} {s}" for v, s in dd[:3])
+        parts = ", ".join(f"{v} {s}" for v, s in dd)
         hooks.append(Hook(7, "triple_double", f"triple-double: {parts}"))
     elif len(dd) == 2:
-        dd_count = sum(1 for r in prev if _dd_legs(r) >= 2)
         parts = f"{dd[0][0]} {dd[0][1]}, {dd[1][0]} {dd[1][1]}"
-        hooks.append(Hook(7, "double_double",
-            f"double-double ({parts}) — {_ordinal(dd_count + 1)} of the season"))
+        if prev:
+            dd_count = sum(1 for r in prev if _dd_legs(r) >= 2)
+            text = f"double-double ({parts}) — {_ordinal(dd_count + 1)} of the season"
+        else:
+            text = f"double-double ({parts})"
+        hooks.append(Hook(7, "double_double", text))
 
     hooks.sort(key=lambda h: h.priority)
     return hooks

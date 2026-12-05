@@ -62,6 +62,11 @@ jobs:
 
       - run: pip install requests
 
+      # Accuracy tests (tests/test_accuracy.py). If any fails, the run stops here
+      # and nothing is published.
+      - name: Accuracy tests
+        run: python tests/test_accuracy.py
+
       # Downloaded box scores are kept between runs, so each run only fetches new matches.
       - name: Restore downloaded box scores
         uses: actions/cache@v4
@@ -80,8 +85,9 @@ jobs:
           python scripts/build_rankings.py
           cp site/leaders.json leaders.json
           cp site/rankings.json rankings.json
+          cp data/player_names.json player_names.json  # season spellings for the bracket page
           # Refresh tournament win chances with the new ratings (skipped when there's no bracket)
-          python scripts/build_bracket.py --rankings rankings.json --out bracket.json || echo "No bracket to update."
+          python scripts/build_bracket.py --rankings rankings.json --out bracket.json --refresh-finals || echo "No bracket to update."
 
       # Check yesterday's drafts for stat corrections before generating today's.
       # Exit code 2 = corrections found; we capture that to send a separate alert.
@@ -102,14 +108,14 @@ jobs:
       - name: Publish
         id: publish
         run: |
-          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json)" ]; then
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json player_names.json)" ]; then
             echo "No change in the leaders, rankings, or drafts; nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json bracket.json drafts.json
+          git add leaders.json rankings.json bracket.json drafts.json player_names.json
           git commit -m "Update stats through $END"
           git pull --rebase
           git push
