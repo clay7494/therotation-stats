@@ -87,7 +87,7 @@ jobs:
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Alert: stat correction found
+      - name: "Alert: stat correction found"
         if: steps.corrections.outputs.exit_code == '2' && env.PUSHOVER_TOKEN != ''
         env:
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
@@ -111,7 +111,7 @@ jobs:
             --form-string "priority=1" \
             https://api.pushover.net/1/messages.json
 
-      - name: Notify: new drafts ready
+      - name: "Notify: new drafts ready"
         if: steps.publish.outputs.changed == 'true' && env.PUSHOVER_TOKEN != ''
         env:
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
