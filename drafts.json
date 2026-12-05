@@ -1,10 +1,11 @@
 {
-  "generated": "2026-12-05 12:20 UTC",
+  "generated": "2026-12-05 12:54 UTC",
   "date": "2026-12-04",
   "count": 8,
   "drafts": [
     {
       "player": "Ksenia Rakhmanchik",
+      "team_id": "45943",
       "school": "Baylor",
       "position": "OH",
       "game_id": "6645186",
@@ -16,22 +17,12 @@
           "priority": 3,
           "stat": "blocks",
           "text": "season-high 4 blocks"
-        },
-        {
-          "priority": 5,
-          "stat": "kills",
-          "text": "tournament kills leader (64 total)"
-        },
-        {
-          "priority": 7,
-          "stat": "double_double",
-          "text": "double-double (32 kills, 4.0 blocks) \u2014 8th of the season"
         }
       ],
       "stat_line": "32 kills (.342, 79 att), 2 aces, 7 digs, 4 blocks",
       "drafts": {
         "x": "Ksenia Rakhmanchik: 4 blocks, 32 kills (Baylor vs. Eastern Ky.)\n\nSeason-high 4 blocks. Who stops her from here?",
-        "threads": "Ksenia Rakhmanchik: 4 blocks, 32 kills (Baylor vs. Eastern Ky.)\n\nSeason-high 4 blocks. Who stops her from here? Also: tournament kills leader (64 total).",
+        "threads": "Ksenia Rakhmanchik: 4 blocks, 32 kills (Baylor vs. Eastern Ky.)\n\nSeason-high 4 blocks. Who stops her from here?",
         "instagram": "Ksenia Rakhmanchik: 4 blocks, 32 kills\n\nSeason-high 4 blocks.",
         "tiktok": "Fun fact: Season-high 4 blocks."
       },
@@ -40,7 +31,7 @@
         "kills": 32.0,
         "attackErrors": 5.0,
         "attackAttempts": 79.0,
-        "hittingPercentage": 0.342,
+        "hittingPercentage": 0.34177215189873417,
         "assists": 1.0,
         "serviceAces": 2.0,
         "serviceErrors": 2.0,
@@ -53,6 +44,7 @@
     },
     {
       "player": "Kyndal Stowers",
+      "team_id": "46006",
       "school": "Texas A&M",
       "position": "OH",
       "game_id": "6645213",
@@ -66,20 +58,15 @@
           "text": "season-high 30 kills"
         },
         {
-          "priority": 5,
-          "stat": "kills",
-          "text": "tournament kills leader (72 total)"
-        },
-        {
           "priority": 6,
           "stat": "kills_per_set",
-          "text": "6.0 kills/set tonight (season avg 4.4)"
+          "text": "6.0 kills/set tonight (season avg 4.5)"
         }
       ],
-      "stat_line": "30 kills (.290, 69 att), 3 aces, 8 digs, 1 blocks",
+      "stat_line": "30 kills (.290, 69 att), 3 aces, 8 digs, 1 block",
       "drafts": {
         "x": "Kyndal Stowers: 30 kills (.290), 3 aces (Texas A&M vs. BYU)\n\nSeason-high 30 kills. Who stops her from here?",
-        "threads": "Kyndal Stowers: 30 kills (.290), 3 aces (Texas A&M vs. BYU)\n\nSeason-high 30 kills. Who stops her from here? Also: tournament kills leader (72 total).",
+        "threads": "Kyndal Stowers: 30 kills (.290), 3 aces (Texas A&M vs. BYU)\n\nSeason-high 30 kills. Who stops her from here? Also: 6.0 kills/set tonight (season avg 4.5).",
         "instagram": "Kyndal Stowers: 30 kills (.290), 3 aces\n\nSeason-high 30 kills.",
         "tiktok": "Fun fact: Season-high 30 kills."
       },
@@ -88,7 +75,7 @@
         "kills": 30.0,
         "attackErrors": 10.0,
         "attackAttempts": 69.0,
-        "hittingPercentage": 0.29,
+        "hittingPercentage": 0.2898550724637681,
         "assists": 0.0,
         "serviceAces": 3.0,
         "serviceErrors": 2.0,
@@ -100,103 +87,8 @@
       "correction": null
     },
     {
-      "player": "Trinity Shadd-ceres",
-      "school": "Creighton",
-      "position": "OH",
-      "game_id": "6645211",
-      "opponent": "Wisconsin",
-      "hook_priority": 3,
-      "top_hook": "season-high 24 kills",
-      "hooks": [
-        {
-          "priority": 3,
-          "stat": "kills",
-          "text": "season-high 24 kills"
-        },
-        {
-          "priority": 6,
-          "stat": "kills_per_set",
-          "text": "4.8 kills/set tonight (season avg 3.5)"
-        },
-        {
-          "priority": 7,
-          "stat": "double_double",
-          "text": "double-double (24 kills, 12 digs) \u2014 1st of the season"
-        }
-      ],
-      "stat_line": "24 kills (.327, 55 att), 12 digs, 1 blocks",
-      "drafts": {
-        "x": "Trinity Shadd-ceres: 24 kills (.327), 12 digs (Creighton vs. Wisconsin)\n\nSeason-high 24 kills. Who stops her from here?",
-        "threads": "Trinity Shadd-ceres: 24 kills (.327), 12 digs (Creighton vs. Wisconsin)\n\nSeason-high 24 kills. Who stops her from here? Also: 4.8 kills/set tonight (season avg 3.5).",
-        "instagram": "Trinity Shadd-ceres: 24 kills (.327), 12 digs\n\nSeason-high 24 kills.",
-        "tiktok": "Fun fact: Season-high 24 kills."
-      },
-      "box_score_url": "https://www.ncaa.com/game/6645211",
-      "stats_snapshot": {
-        "kills": 24.0,
-        "attackErrors": 6.0,
-        "attackAttempts": 55.0,
-        "hittingPercentage": 0.327,
-        "assists": 1.0,
-        "serviceAces": 0.0,
-        "serviceErrors": 1.0,
-        "digs": 12.0,
-        "blockSolos": 0.0,
-        "blockAssists": 2.0,
-        "gamesPlayed": 5.0
-      },
-      "correction": null
-    },
-    {
-      "player": "Claire Little chambers",
-      "school": "BYU",
-      "position": "OH",
-      "game_id": "6645213",
-      "opponent": "Texas A&M",
-      "hook_priority": 3,
-      "top_hook": "season-high 20 kills",
-      "hooks": [
-        {
-          "priority": 3,
-          "stat": "kills",
-          "text": "season-high 20 kills"
-        },
-        {
-          "priority": 5,
-          "stat": "kills",
-          "text": "tournament kills leader (52 total)"
-        },
-        {
-          "priority": 7,
-          "stat": "double_double",
-          "text": "double-double (20 kills, 11 digs) \u2014 2nd of the season"
-        }
-      ],
-      "stat_line": "20 kills (.333, 48 att), 2 aces, 11 digs, 1.5 blocks",
-      "drafts": {
-        "x": "Claire Little chambers: 20 kills (.333), 11 digs (BYU vs. Texas A&M)\n\nSeason-high 20 kills. Who has an answer for her?",
-        "threads": "Claire Little chambers: 20 kills (.333), 11 digs (BYU vs. Texas A&M)\n\nSeason-high 20 kills. Who has an answer for her? Also: tournament kills leader (52 total).",
-        "instagram": "Claire Little chambers: 20 kills (.333), 11 digs\n\nSeason-high 20 kills.",
-        "tiktok": "Fun fact: Season-high 20 kills."
-      },
-      "box_score_url": "https://www.ncaa.com/game/6645213",
-      "stats_snapshot": {
-        "kills": 20.0,
-        "attackErrors": 4.0,
-        "attackAttempts": 48.0,
-        "hittingPercentage": 0.333,
-        "assists": 1.0,
-        "serviceAces": 2.0,
-        "serviceErrors": 1.0,
-        "digs": 11.0,
-        "blockSolos": 0.0,
-        "blockAssists": 3.0,
-        "gamesPlayed": 5.0
-      },
-      "correction": null
-    },
-    {
       "player": "Emma Closurdo",
+      "team_id": "45770",
       "school": "Eastern Ky.",
       "position": "OH",
       "game_id": "6645186",
@@ -215,7 +107,7 @@
           "text": "4.0 kills/set tonight (season avg 2.9)"
         }
       ],
-      "stat_line": "20 kills (.217, 46 att), 5 digs, 1 blocks",
+      "stat_line": "20 kills (.217, 46 att), 5 digs, 1 block",
       "drafts": {
         "x": "Emma Closurdo: 20 kills (.217) (Eastern Ky. vs. Baylor)\n\nSeason-high 20 kills. Can anyone slow her down?",
         "threads": "Emma Closurdo: 20 kills (.217) (Eastern Ky. vs. Baylor)\n\nSeason-high 20 kills. Can anyone slow her down? Also: 4.0 kills/set tonight (season avg 2.9).",
@@ -227,7 +119,7 @@
         "kills": 20.0,
         "attackErrors": 10.0,
         "attackAttempts": 46.0,
-        "hittingPercentage": 0.217,
+        "hittingPercentage": 0.21739130434782608,
         "assists": 0.0,
         "serviceAces": 0.0,
         "serviceErrors": 0.0,
@@ -240,6 +132,7 @@
     },
     {
       "player": "Taylor Stanley",
+      "team_id": "46422",
       "school": "Kansas",
       "position": "OH",
       "game_id": "6645196",
@@ -251,17 +144,12 @@
           "priority": 3,
           "stat": "blocks",
           "text": "season-high 3.5 blocks"
-        },
-        {
-          "priority": 7,
-          "stat": "double_double",
-          "text": "double-double (18 kills, 3.5 blocks) \u2014 7th of the season"
         }
       ],
       "stat_line": "18 kills (.250, 40 att), 1 ace, 9 digs, 3.5 blocks",
       "drafts": {
         "x": "Taylor Stanley: 3.5 blocks, 18 kills (Kansas vs. Tulsa)\n\nSeason-high 3.5 blocks. Who has an answer for her?",
-        "threads": "Taylor Stanley: 3.5 blocks, 18 kills (Kansas vs. Tulsa)\n\nSeason-high 3.5 blocks. Who has an answer for her? Also: double-double (18 kills, 3.5 blocks) \u2014 7th of the season.",
+        "threads": "Taylor Stanley: 3.5 blocks, 18 kills (Kansas vs. Tulsa)\n\nSeason-high 3.5 blocks. Who has an answer for her?",
         "instagram": "Taylor Stanley: 3.5 blocks, 18 kills\n\nSeason-high 3.5 blocks.",
         "tiktok": "Fun fact: Season-high 3.5 blocks."
       },
@@ -283,6 +171,7 @@
     },
     {
       "player": "Emilee Hill",
+      "team_id": "45770",
       "school": "Eastern Ky.",
       "position": "S",
       "game_id": "6645186",
@@ -298,18 +187,18 @@
         {
           "priority": 6,
           "stat": "hitting_pct",
-          "text": "hit .355 tonight (season avg .265)"
+          "text": "hit .355 tonight (season avg .261)"
         },
         {
           "priority": 7,
           "stat": "triple_double",
-          "text": "triple-double: 15 kills, 20 digs, 32 assists"
+          "text": "triple-double: 15 kills, 32 assists, 20 digs"
         }
       ],
       "stat_line": "15 kills (.355, 31 att), 32 assists, 1 ace, 20 digs, 3.5 blocks",
       "drafts": {
         "x": "Emilee Hill: 3.5 blocks, 15 kills (Eastern Ky. vs. Baylor)\n\nSeason-high 3.5 blocks. Who has an answer for her?",
-        "threads": "Emilee Hill: 3.5 blocks, 15 kills (Eastern Ky. vs. Baylor)\n\nSeason-high 3.5 blocks. Who has an answer for her? Also: hit .355 tonight (season avg .265).",
+        "threads": "Emilee Hill: 3.5 blocks, 15 kills (Eastern Ky. vs. Baylor)\n\nSeason-high 3.5 blocks. Who has an answer for her? Also: hit .355 tonight (season avg .261).",
         "instagram": "Emilee Hill: 3.5 blocks, 15 kills\n\nSeason-high 3.5 blocks.",
         "tiktok": "Fun fact: Season-high 3.5 blocks."
       },
@@ -318,7 +207,7 @@
         "kills": 15.0,
         "attackErrors": 4.0,
         "attackAttempts": 31.0,
-        "hittingPercentage": 0.355,
+        "hittingPercentage": 0.3548387096774194,
         "assists": 32.0,
         "serviceAces": 1.0,
         "serviceErrors": 3.0,
@@ -331,6 +220,7 @@
     },
     {
       "player": "Eliza Sharp",
+      "team_id": "46006",
       "school": "Texas A&M",
       "position": "MB",
       "game_id": "6645213",
@@ -356,7 +246,7 @@
         "kills": 14.0,
         "attackErrors": 5.0,
         "attackAttempts": 26.0,
-        "hittingPercentage": 0.346,
+        "hittingPercentage": 0.34615384615384615,
         "assists": 0.0,
         "serviceAces": 0.0,
         "serviceErrors": 2.0,
@@ -364,6 +254,99 @@
         "blockSolos": 0.0,
         "blockAssists": 4.0,
         "gamesPlayed": 5.0
+      },
+      "correction": null
+    },
+    {
+      "player": "Skylar Jackson",
+      "team_id": "45819",
+      "school": "Yale",
+      "position": "OH",
+      "game_id": "6645174",
+      "opponent": "Western Ky.",
+      "hook_priority": 3,
+      "top_hook": "season-high 12 kills",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "kills",
+          "text": "season-high 12 kills"
+        },
+        {
+          "priority": 6,
+          "stat": "hitting_pct",
+          "text": "hit .241 tonight (season avg .144)"
+        },
+        {
+          "priority": 6,
+          "stat": "kills_per_set",
+          "text": "3.0 kills/set tonight (season avg 1.4)"
+        }
+      ],
+      "stat_line": "12 kills (.241, 29 att), 7 digs, 1 block",
+      "drafts": {
+        "x": "Skylar Jackson: 12 kills (.241) (Yale vs. Western Ky.)\n\nSeason-high 12 kills. Who stops her from here?",
+        "threads": "Skylar Jackson: 12 kills (.241) (Yale vs. Western Ky.)\n\nSeason-high 12 kills. Who stops her from here? Also: hit .241 tonight (season avg .144).",
+        "instagram": "Skylar Jackson: 12 kills (.241)\n\nSeason-high 12 kills.",
+        "tiktok": "Fun fact: Season-high 12 kills."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645174",
+      "stats_snapshot": {
+        "kills": 12.0,
+        "attackErrors": 5.0,
+        "attackAttempts": 29.0,
+        "hittingPercentage": 0.2413793103448276,
+        "assists": 0.0,
+        "serviceAces": 0.0,
+        "serviceErrors": 0.0,
+        "digs": 7.0,
+        "blockSolos": 0.0,
+        "blockAssists": 2.0,
+        "gamesPlayed": 4.0
+      },
+      "correction": null
+    },
+    {
+      "player": "Victoria Gray",
+      "team_id": "46314",
+      "school": "Indiana",
+      "position": "MB",
+      "game_id": "6645189",
+      "opponent": "Lipscomb",
+      "hook_priority": 3,
+      "top_hook": "season-high 3.5 blocks",
+      "hooks": [
+        {
+          "priority": 3,
+          "stat": "blocks",
+          "text": "season-high 3.5 blocks"
+        },
+        {
+          "priority": 6,
+          "stat": "kills_per_set",
+          "text": "2.8 kills/set tonight (season avg 1.9)"
+        }
+      ],
+      "stat_line": "11 kills (.360, 25 att), 3 digs, 3.5 blocks",
+      "drafts": {
+        "x": "Victoria Gray: 3.5 blocks, 11 kills (Indiana vs. Lipscomb)\n\nSeason-high 3.5 blocks. Can anyone slow her down?",
+        "threads": "Victoria Gray: 3.5 blocks, 11 kills (Indiana vs. Lipscomb)\n\nSeason-high 3.5 blocks. Can anyone slow her down? Also: 2.8 kills/set tonight (season avg 1.9).",
+        "instagram": "Victoria Gray: 3.5 blocks, 11 kills\n\nSeason-high 3.5 blocks.",
+        "tiktok": "Fun fact: Season-high 3.5 blocks."
+      },
+      "box_score_url": "https://www.ncaa.com/game/6645189",
+      "stats_snapshot": {
+        "kills": 11.0,
+        "attackErrors": 2.0,
+        "attackAttempts": 25.0,
+        "hittingPercentage": 0.36,
+        "assists": 0.0,
+        "serviceAces": 0.0,
+        "serviceErrors": 0.0,
+        "digs": 3.0,
+        "blockSolos": 2.0,
+        "blockAssists": 3.0,
+        "gamesPlayed": 4.0
       },
       "correction": null
     }
