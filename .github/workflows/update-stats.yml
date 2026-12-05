@@ -5,8 +5,12 @@
 name: Update stats
 
 on:
+  # 7:30 AM Eastern every day. GitHub schedules run in UTC only, so there's one
+  # entry for standard time (12:30 UTC) and one for daylight time (11:30 UTC);
+  # the "when" job below lets through only the one that is 7:30 AM Eastern today.
   schedule:
-    - cron: "0 11 * * *" # 11:00 UTC = 3 AM Pacific, after the night's matches are final
+    - cron: "30 12 * * *" # 7:30 AM EST (Nov-Mar)
+    - cron: "30 11 * * *" # 7:30 AM EDT (Mar-Nov)
   workflow_dispatch:
     inputs:
       end:
@@ -21,13 +25,34 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TZ: America/Los_Angeles
+  TZ: America/New_York
   SEASON_START: "2026-08-20"
 
 jobs:
+  # Picks the schedule entry that matches Eastern time today (manual runs always go).
+  when:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          FIRED: ${{ github.event.schedule }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(date +%z)" = "-0500" ]; then WANT="30 12 * * *"; else WANT="30 11 * * *"; fi
+          if [ "$FIRED" = "$WANT" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
+          else echo "go=false" >> "$GITHUB_OUTPUT"; echo "Not 7:30 AM Eastern today; skipping this entry."; fi
+
   update:
+    needs: when
+    if: needs.when.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # Job-level so the alert steps' "if" can see whether Pushover is set up.
+    env:
+      PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+      PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
     steps:
       - uses: actions/checkout@v4
 
@@ -63,8 +88,11 @@ jobs:
       - name: Check stat corrections
         id: corrections
         run: |
+          set +e  # keep going on exit code 2 so it gets recorded
           python scripts/check_corrections.py
-          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" -eq 0 ] || [ "$code" -eq 2 ]
         continue-on-error: true
 
       - name: Generate reply drafts
@@ -89,9 +117,6 @@ jobs:
 
       - name: "Alert: stat correction found"
         if: steps.corrections.outputs.exit_code == '2' && env.PUSHOVER_TOKEN != ''
-        env:
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-          PUSHOVER_USER:  ${{ secrets.PUSHOVER_USER }}
         run: |
           DETAILS=$(python - <<'EOF'
           import json
@@ -113,9 +138,6 @@ jobs:
 
       - name: "Notify: new drafts ready"
         if: steps.publish.outputs.changed == 'true' && env.PUSHOVER_TOKEN != ''
-        env:
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-          PUSHOVER_USER:  ${{ secrets.PUSHOVER_USER }}
         run: |
           COUNT=$(python -c "import json; d=json.load(open('drafts.json')); print(d.get('count',0))" 2>/dev/null || echo "0")
           DATE=$(python -c "import json; d=json.load(open('drafts.json')); print(d.get('date',''))" 2>/dev/null || echo "")

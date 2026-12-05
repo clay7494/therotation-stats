@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TZ: America/Los_Angeles
+  TZ: America/New_York
 
 jobs:
   bracket:
