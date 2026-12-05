@@ -5,12 +5,12 @@
 name: Update stats
 
 on:
-  # 7:30 AM Eastern every day. GitHub schedules run in UTC only, so there's one
-  # entry for standard time (12:30 UTC) and one for daylight time (11:30 UTC);
-  # the "when" job below lets through only the one that is 7:30 AM Eastern today.
+  # 5:30 AM Eastern every day. GitHub schedules run in UTC only, so there's one
+  # entry for standard time (10:30 UTC) and one for daylight time (9:30 UTC);
+  # the "when" job below lets through only the one that is 5:30 AM Eastern today.
   schedule:
-    - cron: "30 12 * * *" # 7:30 AM EST (Nov-Mar)
-    - cron: "30 11 * * *" # 7:30 AM EDT (Mar-Nov)
+    - cron: "30 10 * * *" # 5:30 AM EST (Nov-Mar)
+    - cron: "30 9 * * *" # 5:30 AM EDT (Mar-Nov)
   workflow_dispatch:
     inputs:
       end:
@@ -40,9 +40,9 @@ jobs:
           FIRED: ${{ github.event.schedule }}
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if [ "$(date +%z)" = "-0500" ]; then WANT="30 12 * * *"; else WANT="30 11 * * *"; fi
+          if [ "$(date +%z)" = "-0500" ]; then WANT="30 10 * * *"; else WANT="30 9 * * *"; fi
           if [ "$FIRED" = "$WANT" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
-          else echo "go=false" >> "$GITHUB_OUTPUT"; echo "Not 7:30 AM Eastern today; skipping this entry."; fi
+          else echo "go=false" >> "$GITHUB_OUTPUT"; echo "Not 5:30 AM Eastern today; skipping this entry."; fi
 
   update:
     needs: when
