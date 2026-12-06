@@ -22,7 +22,9 @@ LOVB's stats are recorded by VolleyStation and built into lovb.com's own pages. 
 - **Blocks** are LOVB's block points. LOVB doesn't split solo and assisted blocks the way the NCAA does.
 - Checked against the 2026 season: the totals for kills, assists, digs, blocks and aces match LOVB's official season totals for all six teams.
 
-The daily **Update stats** run does this too, in its own step so a lovb.com problem never holds up the college stats. To run it by hand:
+**Currently switched off** (`LOVB_ENABLED: "false"` in `.github/workflows/update-stats.yml`) while we ask LOVB for permission: lovb.com's terms of use forbid automated collection without its OK. Set it to `"true"` to turn it back on. While it's off, `pro_leaders.json` stays as it is and the Pro tab shows "The LOVB Pro season opens December 16."
+
+When on, the daily **Update stats** run does this too, in its own step so a lovb.com problem never holds up the college stats. To run it by hand:
 
 ```
 python3 scripts/collect_lovb_stats.py --season 2027

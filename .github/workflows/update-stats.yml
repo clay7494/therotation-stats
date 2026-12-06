@@ -29,6 +29,9 @@ env:
   TZ: America/New_York
   SEASON_START: "2026-08-20"
   LOVB_SEASON: "2027"
+  # LOVB collection is off until LOVB gives written permission (its terms of use
+  # forbid automated collection from lovb.com). Set to "true" to turn it back on.
+  LOVB_ENABLED: "false"
 
 jobs:
   # Picks the schedule entry that matches Eastern time today (manual runs always go).
@@ -94,6 +97,7 @@ jobs:
       # LOVB Pro leaders from lovb.com box scores (scripts/collect_lovb_stats.py).
       # Its own step, so a lovb.com outage never holds up the college stats.
       - name: Restore downloaded LOVB box scores
+        if: env.LOVB_ENABLED == 'true'
         uses: actions/cache@v4
         with:
           path: data/lovb
@@ -101,6 +105,7 @@ jobs:
           restore-keys: lovb-raw-${{ env.LOVB_SEASON }}-
 
       - name: LOVB Pro leaders
+        if: env.LOVB_ENABLED == 'true'
         continue-on-error: true
         run: |
           python scripts/collect_lovb_stats.py --season "$LOVB_SEASON"
