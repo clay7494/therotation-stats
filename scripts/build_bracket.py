@@ -65,6 +65,30 @@ def num(v):
         return 0.0
 
 
+def sets_done(sets):
+    """True when the set scores show a finished match (someone has won three sets)."""
+    wins = [0, 0]
+    for i, x in enumerate(sets or []):
+        if len(x) != 2:
+            continue
+        need = 15 if i == 4 else 25
+        if max(x) >= need and abs(x[0] - x[1]) >= 2:
+            wins[0 if x[0] > x[1] else 1] += 1
+    return max(wins) >= 3
+
+
+def host_teams(g, seos):
+    """Teams in `seos` playing at home. Early rounds are on campus, so the feed's
+    home flag counts. Regionals (rounds 3-4) are at the regional host's arena,
+    so only that school is at home; the Final Four is neutral. (The feed still
+    marks a 'home' team in later rounds, but that's only the scorebook side.)"""
+    if g["round"] <= 2:
+        return {t["seo"] for t in g["teams"] if t["home"]}
+    if g["round"] <= 4:
+        return {s for s in seos if s in REGION_NAMES}
+    return set()
+
+
 def game_detail(cid, seos):
     """Set-by-set scores, the current set, and box-score stats for one match.
     Everything is ordered like `seos` (the bracket's top team, then bottom)."""
@@ -220,7 +244,7 @@ def main():
         if g["state"] == "final" and winner:
             win_dist[pos] = {winner[0]["seo"]: 1.0}
             continue
-        hosts = {t["seo"] for t in g["teams"] if t["home"]}
+        hosts = host_teams(g, set(slots[0]) | set(slots[1]))
         dist = {}
         for a, pa in slots[0].items():
             for b, pb in slots[1].items():
@@ -234,7 +258,8 @@ def main():
     for g in games.values():
         if len(g["teams"]) == 2 and g["state"] != "final":
             a, b = g["teams"]
-            edge = home_edge if a["home"] else -home_edge if b["home"] else 0.0
+            hosts = host_teams(g, {a["seo"], b["seo"]})
+            edge = home_edge if a["seo"] in hosts else -home_edge if b["seo"] in hosts else 0.0
             pa = match_chance(r_of(a["seo"]), r_of(b["seo"]), edge)
             a["pct"], b["pct"] = round(pa * 100), 100 - round(pa * 100)
         for t in g["teams"]:
@@ -309,7 +334,10 @@ def main():
             continue
         prev = old_games.get(g["id"], {})
         leaders = [l for b in prev.get("box") or [] for l in b.get("leaders", [])]
+        # (a match we called final ahead of the feed keeps being refetched until
+        # its set scores are complete)
         if (g["state"] == "final" and prev.get("state") == "final" and prev.get("box")
+                and g["id"] not in settled and sets_done(prev.get("sets"))
                 and not args.refresh_finals and all("tid" in l for l in leaders)):
             for k in ("sets", "period", "box"):
                 if k in prev:
