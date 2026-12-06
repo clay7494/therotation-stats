@@ -1,5 +1,6 @@
 """
-Build site/leaders.json (stat leaders) from data/player_stats.csv.
+Build site/leaders.json (stat leaders) and site/players.json (every player's
+season line, used by the portal post generator) from data/player_stats.csv.
 
 Usage:
     python3 build_leaders.py            # after collect_ncaa_stats.py
@@ -20,7 +21,8 @@ from datetime import datetime
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
-from names import name_key  # one player even when the feed changes her capitals
+from collections import Counter
+from names import canonical_names, display_name, name_key  # one player even when the feed changes her capitals
 
 DATA_DIR = Path("data")
 SITE_DIR = Path("site")
@@ -65,13 +67,18 @@ def main():
             "team": r["team"],
             "team_id": r["team_id"],
             "matches": 0, "sets": 0.0, **{s: 0.0 for s in STATS},
+            "attackErrors": 0.0, "attackAttempts": 0.0, "positions": Counter(),
+            "team_seo": r.get("team_seo", ""),
         })
         p["matches"] += 1
         p["sets"] += num(r["gamesPlayed"])
         for s, read in STATS.items():
             p[s] += read(r)
+        p["attackErrors"] += num(r["attackErrors"])
+        p["attackAttempts"] += num(r["attackAttempts"])
         if r["position"]:
             p["position"] = r["position"]
+            p["positions"][r["position"]] += 1
 
     out_players = []
     for p in players.values():
@@ -104,6 +111,31 @@ def main():
         "boards": boards,
     }, separators=(",", ":")))
     print(f"{len(out_players)} players, {dates[0]}..{dates[-1]} -> site/leaders.json")
+
+    # Every named player's season line, for the portal post generator.
+    canon = canonical_names(rows)
+    num_out = lambda v: v if v % 1 else int(v)
+    season = []
+    for p in out_players:
+        if not p["named"]:
+            continue
+        season.append({
+            "name": canon.get((p["team_id"], name_key(p["name"]))) or display_name(p["team_id"], p["name"]),
+            "team": p["team"], "team_id": p["team_id"], "seo": p["team_seo"],
+            "num": p["number"],
+            "pos": p["positions"].most_common(1)[0][0] if p["positions"] else "",
+            "m": p["matches"], "sets": num_out(p["sets"]), "teamSets": num_out(p["team_sets"]),
+            "q": p["qualified"],
+            **{s: num_out(p[s]) for s in STATS},
+            "ae": num_out(p["attackErrors"]), "ta": num_out(p["attackAttempts"]),
+        })
+    season.sort(key=lambda x: (x["team"], x["name"]))
+    (SITE_DIR / "players.json").write_text(json.dumps({
+        "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "range": [dates[0], dates[-1]],
+        "players": season,
+    }, separators=(",", ":"), ensure_ascii=False))
+    print(f"{len(season)} season lines -> site/players.json")
 
 
 if __name__ == "__main__":

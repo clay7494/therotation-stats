@@ -84,6 +84,7 @@ jobs:
           python scripts/build_leaders.py
           python scripts/build_rankings.py
           cp site/leaders.json leaders.json
+          cp site/players.json players.json  # season lines for the portal post generator
           cp site/rankings.json rankings.json
           cp data/player_names.json player_names.json  # season spellings for the bracket page
           # Refresh tournament win chances with the new ratings (skipped when there's no bracket)
@@ -108,14 +109,14 @@ jobs:
       - name: Publish
         id: publish
         run: |
-          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json player_names.json)" ]; then
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json player_names.json players.json)" ]; then
             echo "No change in the leaders, rankings, or drafts; nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json bracket.json drafts.json player_names.json
+          git add leaders.json rankings.json bracket.json drafts.json player_names.json players.json
           git commit -m "Update stats through $END"
           git pull --rebase
           git push
