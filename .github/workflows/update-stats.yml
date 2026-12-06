@@ -137,7 +137,7 @@ jobs:
             --form-string "user=$PUSHOVER_USER" \
             --form-string "title=⚠️ Stat correction — the Rotation" \
             --form-string "message=$DETAILS" \
-            --form-string "url=https://clay7494.github.io/therotation-stats/drafts.html" \
+            --form-string "url=https://therotationvb.github.io/therotation-stats/drafts.html" \
             --form-string "url_title=Review drafts" \
             --form-string "priority=1" \
             https://api.pushover.net/1/messages.json
@@ -153,7 +153,7 @@ jobs:
               --form-string "user=$PUSHOVER_USER" \
               --form-string "title=the Rotation: $COUNT draft$([ "$COUNT" = "1" ] || echo 's') ready" \
               --form-string "message=$COUNT reply draft$([ "$COUNT" = "1" ] || echo 's') from $DATE" \
-              --form-string "url=https://clay7494.github.io/therotation-stats/drafts.html" \
+              --form-string "url=https://therotationvb.github.io/therotation-stats/drafts.html" \
               --form-string "url_title=Review drafts" \
               --form-string "priority=0" \
               https://api.pushover.net/1/messages.json
