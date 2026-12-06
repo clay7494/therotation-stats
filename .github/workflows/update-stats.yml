@@ -1,6 +1,7 @@
 # Updates leaders.json (stat leaders), rankings.json (College Power Rankings,
-# the Rotation Rating) and pro_leaders.json (LOVB Pro stat leaders) every
-# morning so the site stays current.
+# the Rotation Rating), pro_leaders.json (LOVB Pro stat leaders) and
+# mlv_leaders.json (Major League Volleyball stat leaders) every morning so the
+# site stays current.
 # Runs on GitHub's servers; your computer doesn't need to be on.
 # To run it now: GitHub repo -> Actions -> "Update stats" -> Run workflow.
 name: Update stats
@@ -32,6 +33,10 @@ env:
   # LOVB collection is off until LOVB gives written permission (its terms of use
   # forbid automated collection from lovb.com). Set to "true" to turn it back on.
   LOVB_ENABLED: "false"
+  MLV_SEASON: "2027"
+  # MLV collection is off until MLV gives written permission (the terms of use
+  # linked from mlvb.com forbid automated collection). Set to "true" to turn it on.
+  MLV_ENABLED: "false"
 
 jobs:
   # Picks the schedule entry that matches Eastern time today (manual runs always go).
@@ -112,6 +117,24 @@ jobs:
           python scripts/build_pro_leaders.py --season "$LOVB_SEASON"
           cp site/pro_leaders.json pro_leaders.json
 
+      # MLV leaders from mlvb.com box scores (scripts/collect_mlv_stats.py).
+      # Its own step, so an mlvb.com outage never holds up the other stats.
+      - name: Restore downloaded MLV box scores
+        if: env.MLV_ENABLED == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/mlv
+          key: mlv-raw-${{ env.MLV_SEASON }}-${{ github.run_id }}
+          restore-keys: mlv-raw-${{ env.MLV_SEASON }}-
+
+      - name: MLV leaders
+        if: env.MLV_ENABLED == 'true'
+        continue-on-error: true
+        run: |
+          python scripts/collect_mlv_stats.py --season "$MLV_SEASON"
+          python scripts/build_pro_leaders.py --league mlv --season "$MLV_SEASON"
+          cp site/mlv_leaders.json mlv_leaders.json
+
       # Check yesterday's drafts for stat corrections before generating today's.
       # Exit code 2 = corrections found; we capture that to send a separate alert.
       - name: Check stat corrections
@@ -131,14 +154,14 @@ jobs:
       - name: Publish
         id: publish
         run: |
-          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json player_names.json pro_leaders.json)" ]; then
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json player_names.json pro_leaders.json mlv_leaders.json)" ]; then
             echo "No change in the leaders, rankings, or drafts; nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json bracket.json drafts.json player_names.json pro_leaders.json
+          git add leaders.json rankings.json bracket.json drafts.json player_names.json pro_leaders.json mlv_leaders.json
           git commit -m "Update stats through $END"
           git pull --rebase
           git push

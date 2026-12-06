@@ -1,15 +1,18 @@
 """
-Build site/pro_leaders.json (LOVB Pro stat leaders) from the rows that
-collect_lovb_stats.py writes.
+Build pro stat leaders from the rows the collectors write:
+site/pro_leaders.json for LOVB Pro (collect_lovb_stats.py) and
+site/mlv_leaders.json for Major League Volleyball (collect_mlv_stats.py).
 
 Usage:
-    python3 scripts/build_pro_leaders.py                  # 2027 season
+    python3 scripts/build_pro_leaders.py                       # LOVB, 2027 season
     python3 scripts/build_pro_leaders.py --season 2026
+    python3 scripts/build_pro_leaders.py --league mlv          # MLV, 2027 season
 
 The file has the same shape as leaders.json, so the Stats page reads both the
-same way. Regular-season matches only, as in LOVB's own season totals.
+same way. Regular-season matches only, as in both leagues' own season totals
+(playoffs and MLV's All-Star Match are left out).
 
-Blocks are LOVB's block points (VolleyStation's "blocks"); LOVB doesn't split
+Blocks are block points (VolleyStation's "blocks"); neither league splits
 solo and assisted blocks the way the NCAA does.
 
 Per-set rankings only include players who played at least QUALIFY_SHARE of
@@ -22,7 +25,10 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-DATA_DIR = Path("data/lovb")
+LEAGUES = {
+    "lovb": {"name": "LOVB Pro", "data": Path("data/lovb"), "out": "pro_leaders.json"},
+    "mlv": {"name": "Major League Volleyball", "data": Path("data/mlv"), "out": "mlv_leaders.json"},
+}
 SITE_DIR = Path("site")
 STATS = {
     "kills": "kills",
@@ -42,8 +48,8 @@ def num(v):
         return 0.0
 
 
-def build(season):
-    folder = DATA_DIR / season
+def build(season, league="lovb"):
+    folder = LEAGUES[league]["data"] / season
     rows = [r for r in csv.DictReader(open(folder / "player_stats.csv", newline=""))
             if r["stage"] == "regular"]
     matches = [m for m in csv.DictReader(open(folder / "matches.csv", newline=""))
@@ -88,7 +94,7 @@ def build(season):
 
     dates = sorted(m["date"] for m in matches)
     return {
-        "league": "LOVB Pro",
+        "league": LEAGUES[league]["name"],
         "season": int(season),
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "range": [dates[0], dates[-1]] if dates else [],
@@ -101,14 +107,16 @@ def build(season):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--league", default="lovb", choices=sorted(LEAGUES))
     ap.add_argument("--season", default="2027")
-    ap.add_argument("--out", default=str(SITE_DIR / "pro_leaders.json"))
+    ap.add_argument("--out", help="default site/pro_leaders.json (LOVB) or site/mlv_leaders.json (MLV)")
     args = ap.parse_args()
-    data = build(args.season)
-    Path(args.out).parent.mkdir(exist_ok=True)
-    Path(args.out).write_text(json.dumps(data, separators=(",", ":")))
+    out = Path(args.out or SITE_DIR / LEAGUES[args.league]["out"])
+    data = build(args.season, args.league)
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(data, separators=(",", ":")))
     span = f"{data['range'][0]}..{data['range'][1]}" if data["range"] else "no matches yet"
-    print(f"LOVB {args.season}: {data['matches']} matches, {data['players']} players, {span} -> {args.out}")
+    print(f"{data['league']} {args.season}: {data['matches']} matches, {data['players']} players, {span} -> {out}")
 
 
 if __name__ == "__main__":

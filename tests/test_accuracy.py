@@ -286,8 +286,8 @@ def test_lovb_playoffs_are_postseason():
 def test_pro_leaders_regular_season_and_qualifying():
     import csv
     with tempfile.TemporaryDirectory() as tmp:
-        old = build_pro_leaders.DATA_DIR
-        build_pro_leaders.DATA_DIR = Path(tmp)
+        old = build_pro_leaders.LEAGUES["lovb"]["data"]
+        build_pro_leaders.LEAGUES["lovb"]["data"] = Path(tmp)
         try:
             folder = Path(tmp) / "2027"
             folder.mkdir()
@@ -310,11 +310,91 @@ def test_pro_leaders_regular_season_and_qualifying():
                     w.writerows(rows)
             d = build_pro_leaders.build("2027")
         finally:
-            build_pro_leaders.DATA_DIR = old
+            build_pro_leaders.LEAGUES["lovb"]["data"] = old
     kills = d["boards"]["kills"]
     assert d["matches"] == 2
     assert [(p["name"], p["v"]) for p in kills["total"]] == [("Starter", 40), ("Sub", 12)]
     assert [p["name"] for p in kills["perSet"]] == ["Starter"]
+
+
+# ── Major League Volleyball ───────────────────────────────────────────────────
+
+import collect_mlv_stats as mlv  # noqa: E402
+
+MLV_EVENT = {"id": 490, "title": "Atlanta Vibe at San Diego Mojo", "status": "completed",
+             "start_datetime": "2026-01-19T00:00:00.000000Z",
+             "first_team_id": 8, "second_team_id": 2, "first_team_score": 3, "second_team_score": 2,
+             "first_team": {"id": 8, "name": "San Diego Mojo", "slug": "san-diego-mojo"},
+             "second_team": {"id": 2, "name": "Atlanta Vibe", "slug": "atlanta-vibe"}}
+
+
+def _mlv_row(pid, team, opp, sets, first="Grace", last="Loberg", **stats):
+    """A match stats sheet row as mlvb.com sends it (only the fields we read)."""
+    return {"schedule_event_id": 490, "team_id": team, "opponent_team_id": opp, "player_id": pid,
+            "played_sets": sets, **{f: 0 for f in mlv.FIELDS.values()}, **stats,
+            "player": {"id": pid, "first_name": first, "last_name": last,
+                       "full_name": f"{first}  {last}"}}
+
+
+def test_mlv_box_score_rows():
+    rows = [_mlv_row(70, 8, 2, 5, spike_win=23, serve_win=1, successful_digs=99, digs=17, blocks=2),
+            _mlv_row(11, 8, 2, 5, "Marlie", "Monserez", assists=55),
+            _mlv_row(412, 2, 8, 5, "Raven", "Colvin", spike_win=10, blocks=5),
+            _mlv_row(525, 8, 2, 0, "Taylor", "Sandbothe")]  # on the roster, didn't play
+    out = mlv.parse_match(MLV_EVENT, rows, {70: "OH", 11: "S"})
+    m = out["match"]
+    assert (m["date"], m["host"], m["guest"], m["sets_played"], m["stage"]) == \
+        ("2026-01-18", "San Diego Mojo", "Atlanta Vibe", 5, "regular")  # 7 p.m. Eastern on the 18th
+    by = {p["player"]: p for p in out["players"]}
+    assert set(by) == {"Grace Loberg", "Marlie Monserez", "Raven Colvin"}
+    g = by["Grace Loberg"]
+    assert (g["team"], g["opponent"], g["position"], g["sets"]) == ("San Diego Mojo", "Atlanta Vibe", "OH", 5)
+    assert (g["kills"], g["serviceAces"], g["digs"], g["blocks"]) == (23, 1, 17, 2)
+    assert by["Raven Colvin"]["team"] == "Atlanta Vibe" and by["Raven Colvin"]["position"] == ""
+    assert by["Marlie Monserez"]["assists"] == 55
+
+
+def test_mlv_match_without_box_score_waits():
+    assert mlv.parse_match(MLV_EVENT, [], {}) is None
+    assert mlv.parse_match(MLV_EVENT, [_mlv_row(70, 8, 2, 0)], {}) is None
+
+
+def test_mlv_stages_from_titles():
+    st = lambda title: mlv.stage({"title": title})
+    assert st("Atlanta Vibe at San Diego Mojo") == "regular"
+    assert st("No. 1 Indy Ignite vs. No. 4 Omaha Supernovas") == "postseason"
+    assert st("2026 MLV Championship") == "postseason"
+    assert st("2026 AdventHealth MLV All-Star Match") == "exhibition"
+
+
+def test_mlv_leaders_leave_out_playoffs_and_all_star():
+    import csv
+    with tempfile.TemporaryDirectory() as tmp:
+        old = build_pro_leaders.LEAGUES["mlv"]["data"]
+        build_pro_leaders.LEAGUES["mlv"]["data"] = Path(tmp)
+        try:
+            folder = Path(tmp) / "2027"
+            folder.mkdir()
+            ms = [{"date": "2027-01-0%d" % i, "match": str(i), "stage": st, "tag": "",
+                   "host": "San Diego Mojo", "guest": "Atlanta Vibe", "host_sets": 3, "guest_sets": 0,
+                   "sets_played": 3, "golden_set": False}
+                  for i, st in ((1, "regular"), (2, "exhibition"), (3, "postseason"))]
+            ps = [{"date": "", "match": str(i), "stage": st, "team": "San Diego Mojo", "team_slug": "",
+                   "opponent": "Atlanta Vibe", "athlete_id": 70, "player": "Grace Loberg", "position": "OH",
+                   "sets": 3, **{c: 0 for c in mlv.FIELDS}, "kills": k}
+                  for i, st, k in ((1, "regular", 15), (2, "exhibition", 30), (3, "postseason", 40))]
+            for name, cols, rows in (("matches.csv", mlv.MATCH_COLUMNS, ms),
+                                     ("player_stats.csv", mlv.PLAYER_COLUMNS, ps)):
+                with open(folder / name, "w", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=cols)
+                    w.writeheader()
+                    w.writerows(rows)
+            d = build_pro_leaders.build("2027", "mlv")
+        finally:
+            build_pro_leaders.LEAGUES["mlv"]["data"] = old
+    assert d["league"] == "Major League Volleyball" and d["matches"] == 1
+    assert [(p["name"], p["v"], p["sets"]) for p in d["boards"]["kills"]["total"]] == [("Grace Loberg", 15, 3)]
+    assert d["boards"]["kills"]["perSet"][0]["name"] == "Grace Loberg"  # 3 of 3 team sets
 
 
 if __name__ == "__main__":
