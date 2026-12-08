@@ -51,10 +51,6 @@ jobs:
     if: needs.when.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # Job-level so the alert steps' "if" can see whether Pushover is set up.
-    env:
-      PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-      PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
     steps:
       - uses: actions/checkout@v4
 
@@ -107,56 +103,19 @@ jobs:
           python scripts/build_pro_leaders.py --season "$LOVB_SEASON"
           cp site/pro_leaders.json pro_leaders.json
 
-      # Check yesterday's drafts for stat corrections before generating today's.
-      # Exit code 2 = corrections found; we capture that to send a separate alert.
-      - name: Check stat corrections
-        id: corrections
-        run: |
-          set +e  # keep going on exit code 2 so it gets recorded
-          python scripts/check_corrections.py
-          code=$?
-          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
-          [ "$code" -eq 0 ] || [ "$code" -eq 2 ]
-        continue-on-error: true
-
-      - name: Generate reply drafts
-        run: python scripts/scanner.py
-        continue-on-error: true
-
       - name: Publish
         id: publish
         run: |
-          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json drafts.json player_names.json pro_leaders.json)" ]; then
-            echo "No change in the leaders, rankings, or drafts; nothing to publish."
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json player_names.json pro_leaders.json)" ]; then
+            echo "No change in the leaders or rankings; nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json bracket.json drafts.json player_names.json pro_leaders.json
+          git add leaders.json rankings.json bracket.json player_names.json pro_leaders.json
           git commit -m "Update stats through $END"
           git pull --rebase
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      - name: "Alert: stat correction found"
-        if: steps.corrections.outputs.exit_code == '2' && env.PUSHOVER_TOKEN != ''
-        run: |
-          DETAILS=$(python - <<'EOF'
-          import json
-          d = json.load(open("drafts.json"))
-          fixed = [dr for dr in d.get("drafts",[]) if dr.get("correction") and dr["correction"].get("detected")]
-          lines = [f"{dr['player']} ({dr['school']}): {dr['correction']['summary']}" for dr in fixed]
-          print("\n".join(lines) or "See drafts page for details.")
-          EOF
-          )
-          curl -s \
-            --form-string "token=$PUSHOVER_TOKEN" \
-            --form-string "user=$PUSHOVER_USER" \
-            --form-string "title=⚠️ Stat correction — the Rotation" \
-            --form-string "message=$DETAILS" \
-            --form-string "url=https://therotationvb.github.io/therotation-stats/drafts.html" \
-            --form-string "url_title=Review drafts" \
-            --form-string "priority=1" \
-            https://api.pushover.net/1/messages.json
 
