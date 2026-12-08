@@ -274,8 +274,7 @@ def main():
                 renamed += 1
     print(f"Player names: {renamed} rows respelled to the season spelling")
     if missing:
-        print(f"WARNING: {len(missing)} final match(es) have no box score; "
-              "history-based draft claims are held back for those teams")
+        print(f"WARNING: {len(missing)} final match(es) have no box score")
 
     DATA_DIR.mkdir(exist_ok=True)
     (DATA_DIR / "missing_boxscores.json").write_text(json.dumps(missing, indent=1))
