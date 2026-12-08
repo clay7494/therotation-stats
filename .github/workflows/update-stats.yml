@@ -160,19 +160,3 @@ jobs:
             --form-string "priority=1" \
             https://api.pushover.net/1/messages.json
 
-      - name: "Notify: new drafts ready"
-        if: steps.publish.outputs.changed == 'true' && env.PUSHOVER_TOKEN != ''
-        run: |
-          COUNT=$(python -c "import json; d=json.load(open('drafts.json')); print(d.get('count',0))" 2>/dev/null || echo "0")
-          DATE=$(python -c "import json; d=json.load(open('drafts.json')); print(d.get('date',''))" 2>/dev/null || echo "")
-          if [ "$COUNT" -gt 0 ] 2>/dev/null; then
-            curl -s \
-              --form-string "token=$PUSHOVER_TOKEN" \
-              --form-string "user=$PUSHOVER_USER" \
-              --form-string "title=the Rotation: $COUNT draft$([ "$COUNT" = "1" ] || echo 's') ready" \
-              --form-string "message=$COUNT reply draft$([ "$COUNT" = "1" ] || echo 's') from $DATE" \
-              --form-string "url=https://therotationvb.github.io/therotation-stats/drafts.html" \
-              --form-string "url_title=Review drafts" \
-              --form-string "priority=0" \
-              https://api.pushover.net/1/messages.json
-          fi
