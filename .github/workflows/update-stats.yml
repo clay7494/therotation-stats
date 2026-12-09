@@ -98,18 +98,21 @@ jobs:
           python scripts/collect_volleydata.py --season "$LOVB_SEASON"
           python scripts/build_pro_leaders.py --season "$LOVB_SEASON"
           cp site/pro_leaders.json pro_leaders.json
+          # Scores and box scores for pro-scores.html
+          python scripts/build_pro_scores.py --season "$LOVB_SEASON"
+          cp site/pro_scores.json pro_scores.json
 
       - name: Publish
         id: publish
         run: |
-          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json player_names.json pro_leaders.json)" ]; then
+          if [ -z "$(git status --porcelain -- leaders.json rankings.json bracket.json player_names.json pro_leaders.json pro_scores.json)" ]; then
             echo "No change in the leaders or rankings; nothing to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add leaders.json rankings.json bracket.json player_names.json pro_leaders.json
+          git add leaders.json rankings.json bracket.json player_names.json pro_leaders.json pro_scores.json
           git commit -m "Update stats through $END"
           git pull --rebase
           git push
