@@ -4,7 +4,7 @@ Data files for the Stats page on [therotationvb.com](https://www.therotationvb.c
 
 - `leaders.json`: NCAA Division I women's volleyball stat leaders (kills, assists, digs, blocks, aces), per set and totals.
 - `rankings.json`: College Power Rankings, the Rotation Rating, for every NCAA Division I team (rank, rating, record, sets, move, strength of schedule, best win). See `scripts/build_rankings.py` for how the rating works.
-- `pro_leaders.json`: LOVB Pro stat leaders (kills, assists, digs, blocks, aces), per set and totals, regular season only. Same layout as `leaders.json`; the Stats page's **Pro** tab reads it. See "LOVB Pro" below.
+- `pro_leaders.json`: LOVB Pro stat leaders (kills, assists, digs, blocks, aces), per set and totals, regular season only, from volleydata's LOVB box scores. Same layout as `leaders.json`; the Stats page's **Pro** tab reads it. See "LOVB Pro" below.
 - `bracket.json`: the NCAA tournament bracket with results, set-by-set scores, box-score stats and Rotation Rating win chances (`scripts/build_bracket.py`). The **Update bracket** workflow refreshes it every 2 minutes while matches are live during the tournament (Dec. 3-21), and the daily run refreshes the win chances with the new ratings.
 
 ## How it updates
@@ -15,19 +15,30 @@ To update right away, open the repo's **Actions** tab, pick **Update stats**, an
 
 ## LOVB Pro
 
-LOVB's stats are recorded by VolleyStation and built into lovb.com's own pages. There's no public stats feed, so `scripts/collect_lovb_stats.py` reads the season schedule page (`lovb.com/2027/schedule`) and each finished match's page, which carries a player-by-player box score. `scripts/build_pro_leaders.py` turns those rows into `pro_leaders.json`.
+LOVB's stats are recorded by VolleyStation and published on lovb.com. lovb.com's terms of use forbid automated collection without LOVB's permission, so the daily run doesn't read lovb.com. It takes LOVB box scores from the [volleydata](https://github.com/awosoga/volleydata) project instead, the data behind the [pyvolleydata](https://pypi.org/project/pyvolleydata/) package.
 
-- **Regular season only.** Playoff and championship matches are kept in the data but left off the leaders, the way LOVB's own season totals leave them off.
-- **Golden sets don't count.** A golden set is the tiebreak set to 15 that decides some matches; LOVB keeps its stats separate.
-- **Blocks** are LOVB's block points. LOVB doesn't split solo and assisted blocks the way the NCAA does.
-- Checked against the 2026 season: the totals for kills, assists, digs, blocks and aces match LOVB's official season totals for all six teams.
+- `scripts/collect_volleydata.py` downloads volleydata's LOVB schedule and player box scores and writes `data/lovb/<season>/player_stats.csv` and `matches.csv`.
+- `scripts/build_pro_leaders.py` turns those into `pro_leaders.json`.
+- `scripts/collect_lovb_stats.py` reads lovb.com directly. It isn't run; it's kept for when LOVB gives permission. Its numbers matched LOVB's official 2026 team totals exactly.
 
-The daily **Update stats** run does this too, in its own step so a lovb.com problem never holds up the college stats. To run it by hand:
+How the leaders are counted:
+
+- **Regular season only.** Matches after the regular season's last day (`REGULAR_SEASON_END` in `scripts/collect_volleydata.py`, from LOVB's published schedule) count as postseason and are left off, as in LOVB's own season totals. For the 2027 season that's April 11, 2027; update it if LOVB changes the schedule.
+- **Golden sets don't count.** volleydata's files don't include them, the same as LOVB's season totals.
+- **Blocks** are block points. LOVB doesn't split solo and assisted blocks the way the NCAA does.
+
+How volleydata compares with LOVB's own box scores, checked on the 2026 season:
+
+- Assists and aces match LOVB's official team totals exactly. Kills and digs run slightly high, by 1 to 5 per team over the season (about 1 per team in roughly half the matches), and blocks by at most 1. In the top 10 for totals, at most one player per stat is off, by 1.
+- Sets played count every set a player appeared in. LOVB's own box scores count fewer for some substitutes, so some per-set averages are a little lower than LOVB's.
+- Names are as volleydata has them, which sometimes differ from what LOVB shows (for example a married name, or no accent).
+
+To run it by hand:
 
 ```
-python3 scripts/collect_lovb_stats.py --season 2027
+python3 scripts/collect_volleydata.py --season 2027
 python3 scripts/build_pro_leaders.py --season 2027
 cp site/pro_leaders.json pro_leaders.json
 ```
 
-For a new season, change `LOVB_SEASON` in `.github/workflows/update-stats.yml` to the year lovb.com uses in the schedule address (the 2027 season starts in December 2026).
+For a new season, change `LOVB_SEASON` in `.github/workflows/update-stats.yml` and add the season's last regular-season day to `REGULAR_SEASON_END`. Seasons are named for the year they end: the 2027 season starts in December 2026.

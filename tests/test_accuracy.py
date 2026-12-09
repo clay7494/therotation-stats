@@ -165,6 +165,61 @@ def test_pro_leaders_regular_season_and_qualifying():
     assert [p["name"] for p in kills["perSet"]] == ["Starter"]
 
 
+
+# ── LOVB Pro via volleydata (pyvolleydata's files) ─────────────────────────────
+
+import collect_volleydata as vd  # noqa: E402
+
+
+def _vd_row(match_id, when, team, name, set_no, kills=0, digs=0, libero=False):
+    return {"match_id": match_id, "match_datetime": when, "team_name": team,
+            "player_name": name, "set_number": str(set_no), "is_libero": str(libero),
+            "attack_kills": str(float(kills)), "successful_digs": str(float(digs)),
+            "assists": "", "serve_aces": "1.0", "block_points": "0.0"}
+
+
+def test_volleydata_sets_add_up_per_match_and_season_by_date():
+    schedule = [
+        {"match_id": "1", "home_team": "Austin", "away_team": "Nebraska", "phase": "Week 1",
+         "home_team_set_wins": "3", "away_team_set_wins": "1"},
+        {"match_id": "2", "home_team": "Madison", "away_team": "Atlanta", "phase": "Week 17",
+         "home_team_set_wins": "3", "away_team_set_wins": "0"},
+        {"match_id": "3", "home_team": "Austin", "away_team": "Houston", "phase": "Week 3",
+         "home_team_set_wins": "0", "away_team_set_wins": "0"},  # not played yet
+        {"match_id": "4", "home_team": "Austin", "away_team": "Houston", "phase": "Week 18",
+         "home_team_set_wins": "3", "away_team_set_wins": "2"},
+        {"match_id": "0", "home_team": "Austin", "away_team": "Houston", "phase": "Week 9",
+         "home_team_set_wins": "3", "away_team_set_wins": "2"},  # last season
+    ]
+    players = [
+        # 8 PM Eastern Dec. 16, 2026 is 01:00 UTC Dec. 17: still Dec. 16, 2027 season
+        _vd_row("1", "2026-12-17T01:00:00.000Z", "LOVB Austin", "Ana  Ruiz", 1, kills=5),
+        _vd_row("1", "2026-12-17T01:00:00.000Z", "LOVB Austin", "Ana  Ruiz", 2, kills=7, digs=2),
+        _vd_row("1", "2026-12-17T01:00:00.000Z", "LOVB Nebraska", "Lia Ko", 1, digs=4, libero=True),
+        _vd_row("2", "2027-04-12T01:00:00.000Z", "LOVB Madison", "Mo Lee", 1, kills=3),  # Apr. 11 ET
+        _vd_row("4", "2027-04-20T00:00:00.000Z", "LOVB Austin", "Ana  Ruiz", 1, kills=9),
+        _vd_row("0", "2026-02-01T00:00:00.000Z", "LOVB Austin", "Ana  Ruiz", 1, kills=40),
+    ]
+    matches, rows = vd.convert(schedule, players, "2027")
+    assert [(m["date"], m["stage"]) for m in matches] == [
+        ("2026-12-16", "regular"), ("2027-04-11", "regular"), ("2027-04-19", "postseason")]
+    ana = [r for r in rows if r["player"] == "Ana Ruiz"]
+    assert [(r["team"], r["sets"], r["kills"], r["digs"]) for r in ana] == [
+        ("Austin", 2, 12, 2), ("Austin", 1, 9, 0)]
+    assert ana[0]["opponent"] == "Nebraska" and ana[0]["assists"] == 0
+    lia = next(r for r in rows if r["player"] == "Lia Ko")
+    assert lia["team"] == "Nebraska" and lia["position"] == "L"
+
+
+def test_volleydata_needs_a_regular_season_end_date():
+    try:
+        vd.convert([], [], "2031")
+    except SystemExit as e:
+        assert "REGULAR_SEASON_END" in str(e)
+    else:
+        raise AssertionError("expected a clear error for an unknown season")
+
+
 if __name__ == "__main__":
     tests = [(k, v) for k, v in globals().items() if k.startswith("test_")]
     failed = 0

@@ -87,19 +87,15 @@ jobs:
           # Refresh tournament win chances with the new ratings (skipped when there's no bracket)
           python scripts/build_bracket.py --rankings rankings.json --out bracket.json --refresh-finals || echo "No bracket to update."
 
-      # LOVB Pro leaders from lovb.com box scores (scripts/collect_lovb_stats.py).
-      # Its own step, so a lovb.com outage never holds up the college stats.
-      - name: Restore downloaded LOVB box scores
-        uses: actions/cache@v4
-        with:
-          path: data/lovb
-          key: lovb-raw-${{ env.LOVB_SEASON }}-${{ github.run_id }}
-          restore-keys: lovb-raw-${{ env.LOVB_SEASON }}-
-
+      # LOVB Pro leaders from the volleydata project's files (the data behind
+      # pyvolleydata), so the job never reads lovb.com, whose terms forbid
+      # automated collection without LOVB's permission. scripts/collect_lovb_stats.py
+      # (lovb.com directly) stays unused until LOVB says yes.
+      # Its own step, so a problem here never holds up the college stats.
       - name: LOVB Pro leaders
         continue-on-error: true
         run: |
-          python scripts/collect_lovb_stats.py --season "$LOVB_SEASON"
+          python scripts/collect_volleydata.py --season "$LOVB_SEASON"
           python scripts/build_pro_leaders.py --season "$LOVB_SEASON"
           cp site/pro_leaders.json pro_leaders.json
 
