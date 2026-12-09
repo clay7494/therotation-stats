@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOVB Pro Scores | the Rotation</title>
+<!-- Everything from <base> to </script> below is what goes in the beehiiv
+     page's HTML embed, the same way the Stats page is built. -->
+<base target="_top">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.rs{--ink:#141414;--mute:#5f5f5b;--line:#e4e4e0;--band:#f3f3f1;--rust:#b04b17;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;background:#fff}
+.rs *{box-sizing:border-box;min-width:0}
+.rs .wrap{max-width:1140px;margin:0 auto;padding:0 max(4vw,16px)}
+.rs h1{font:700 clamp(30px,4.5vw,42px)/1.05 "Zilla Slab",Georgia,serif;margin:32px 0 6px}
+.rs .sub{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.rs .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.rs .pills{display:flex;flex-wrap:wrap;gap:8px}
+.rs .pills button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+.rs .pills button[aria-pressed=true]{background:var(--ink);color:#fff}
+.rs select{font:600 14px Inter,sans-serif;min-height:40px;padding:0 12px;border:1px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink)}
+.rs button:focus-visible,.rs select:focus-visible,.rs summary:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+.rs h2.day{font:700 20px "Zilla Slab",Georgia,serif;margin:28px 0 10px;padding-bottom:6px;border-bottom:3px solid var(--ink)}
+.rs .m{border:1px solid var(--line);border-radius:8px;margin:0 0 14px;overflow:hidden}
+.rs .tag{font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:10px 14px 0}
+.rs .tag b{color:var(--rust);font-weight:600}
+.rs table{width:100%;border-collapse:collapse;font-size:15px}
+.rs th{background:var(--band);font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 14px}
+.rs td{padding:10px 14px;border-top:1px solid var(--line)}
+.rs .line{max-width:640px}
+.rs .line td{border-top:0;padding:6px 14px}
+.rs .line th{background:none;padding:8px 14px 2px}
+.rs .line .tm{width:100%}
+.rs .line .r{width:3.4em;padding-left:4px;padding-right:4px}
+.rs .line .fin,.rs .line th:last-child{width:2.6em;padding-right:14px}
+.rs .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rs .tm{font:700 17px "Zilla Slab",Georgia,serif}
+.rs .w .tm,.rs .w .fin{color:var(--ink)}
+.rs .l .tm,.rs .l .fin{color:var(--mute)}
+.rs .fin{font:700 22px "Zilla Slab",Georgia,serif;width:2.2em}
+.rs .lost{color:var(--mute)}
+.rs .gs{font-size:12px;font-weight:600;color:var(--rust)}
+.rs details{border-top:1px solid var(--line)}
+.rs summary{cursor:pointer;font:600 14px Inter,sans-serif;padding:12px 14px;list-style:none;min-height:44px}
+.rs summary::-webkit-details-marker{display:none}
+.rs summary::after{content:" +";color:var(--rust)}
+.rs details[open] summary::after{content:" −"}
+.rs .box{padding:0 14px 14px;overflow-x:auto}
+.rs .box h3{font:700 16px "Zilla Slab",Georgia,serif;margin:12px 0 6px}
+.rs .box table{font-size:14px;min-width:620px}
+.rs .box th,.rs .box td{padding:8px 10px}
+.rs .box .pl{font-weight:600}
+.rs .box tfoot td{font-weight:700;background:var(--band)}
+.rs .note{font-size:13px;color:var(--mute);margin:18px 0 40px;max-width:80ch}
+.rs .empty{padding:22px 14px;color:var(--mute)}
+.rs .soon{background:var(--band);border-radius:10px;padding:40px 24px;text-align:center;margin-bottom:40px}
+.rs .soon h2{font:700 28px "Zilla Slab",Georgia,serif;margin:0 0 8px}
+.rs .soon p{color:var(--mute);margin:0 auto;max-width:46ch}
+@media(max-width:600px){.rs table{font-size:14px}.rs th,.rs td{padding:8px}.rs .fin{font-size:20px}.rs .line .r{width:2.2em;padding:6px 2px}.rs .line .tm{font-size:15px;padding-left:10px}.rs .line .fin,.rs .line th:last-child{padding-right:10px}}
+</style>
+</head>
+<body style="margin:0">
+<div class="rs" id="ps">
+ <main class="wrap">
+  <h1>LOVB Pro scores</h1>
+  <p class="sub" id="ps-sub">Every LOVB Pro match with set scores and box scores.</p>
+  <div class="ctl">
+   <select id="ps-season" aria-label="Season"></select>
+   <div class="pills" role="group" aria-label="Team" id="ps-teams"></div>
+  </div>
+  <div id="ps-body"><p class="empty">Loading scores…</p></div>
+  <p class="note" id="ps-note"></p>
+ </main>
+</div>
+<script>
+(function(){
+// Seasons are named as LOVB names them (the 2027 season opens Dec. 16, 2026).
+// Add a season here when it starts; past seasons stay selectable.
+var BASE='https://therotationvb.github.io/therotation-stats/';
+var SEASONS=[['2027','2027 season','pro_scores.json'],['2026','2026 season','pro_scores_2026.json']];
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))BASE='';
+var $=function(id){return document.getElementById(id)};
+var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var DATA={},season=SEASONS[0][0],team='';
+var q=new URLSearchParams(location.search);if(SEASONS.some(function(s){return s[0]===q.get('season')}))season=q.get('season');
+function day(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
+function pct(v){return v==null?'—':(v<0?'-':'')+Math.abs(v).toFixed(3).replace(/^0/,'')}
+function line(m){
+ var n=m.sets.length,hw=m.host_sets>m.guest_sets||(m.host_sets===m.guest_sets&&m.golden_set==='host');
+ var head='<tr><th></th>'+m.sets.map(function(_,i){return '<th class="r">'+(i+1)+'</th>'}).join('')+(m.golden_set?'<th class="r" title="Golden set">GS</th>':'')+'<th class="r">Sets</th></tr>';
+ function row(side,won){
+  var me=side==='host'?0:1;
+  return '<tr class="'+(won?'w':'l')+'"><td class="tm">'+esc(m[side])+'</td>'+
+   m.sets.map(function(s){return '<td class="r'+(s[me]<s[1-me]?' lost':'')+'">'+s[me]+'</td>'}).join('')+
+   (m.golden_set?'<td class="r">'+(m.golden_set===side?'<span class="gs" title="Won the golden set">✓</span>':'')+'</td>':'')+
+   '<td class="r fin">'+m[side+'_sets']+'</td></tr>';
+ }
+ return '<table class="line">'+(n?head:'<tr><th></th><th class="r">Sets</th></tr>')+row('host',hw)+row('guest',!hw)+'</table>';
+}
+function box(t){
+ var tr=t.players.map(function(p){return '<tr><td class="pl">'+esc(p.name)+'</td><td class="r">'+p.sets+'</td><td class="r">'+p.k+'</td><td class="r">'+p.e+'</td><td class="r">'+p.ta+'</td><td class="r">'+pct(p.pct)+'</td><td class="r">'+p.a+'</td><td class="r">'+p.sa+'</td><td class="r">'+p.d+'</td><td class="r">'+p.b+'</td></tr>'}).join('');
+ var T=t.totals;
+ return '<h3>'+esc(t.name)+'</h3><table><thead><tr><th>Player</th><th class="r">Sets</th><th class="r">K</th><th class="r">E</th><th class="r">TA</th><th class="r">Pct</th><th class="r">A</th><th class="r">SA</th><th class="r">D</th><th class="r">B</th></tr></thead><tbody>'+tr+
+  '</tbody><tfoot><tr><td>Team</td><td></td><td class="r">'+T.k+'</td><td class="r">'+T.e+'</td><td class="r">'+T.ta+'</td><td class="r">'+pct(T.pct)+'</td><td class="r">'+T.a+'</td><td class="r">'+T.sa+'</td><td class="r">'+T.d+'</td><td class="r">'+T.b+'</td></tr></tfoot></table>';
+}
+function match(m){
+ var stage=m.stage==='postseason'?'<b>Playoffs</b> · ':'';
+ return '<article class="m"><div class="tag">'+stage+esc(m.tag)+'</div>'+line(m)+
+  '<details><summary>Box score</summary><div class="box">'+box(m.teams.host)+box(m.teams.guest)+'</div></details></article>';
+}
+function render(){
+ var label=SEASONS.filter(function(s){return s[0]===season})[0][1];
+ $('ps-season').innerHTML=SEASONS.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===season?' selected':'')+'>'+s[1]+'</option>'}).join('');
+ var D=DATA[season];
+ if(D===undefined){$('ps-body').innerHTML='<p class="empty">Loading scores…</p>';$('ps-teams').innerHTML='';return}
+ if(!D||!D.matches.length){
+  $('ps-teams').innerHTML='';
+  $('ps-body').innerHTML='<div class="soon"><h2>The '+esc(label)+' starts soon</h2><p>Scores and box scores will show here after each match. The 2027 season opens December 16.</p></div>';
+  $('ps-note').textContent='';return;
+ }
+ var teams={};D.matches.forEach(function(m){teams[m.host]=1;teams[m.guest]=1});
+ $('ps-teams').innerHTML=['All teams'].concat(Object.keys(teams).sort()).map(function(t){var v=t==='All teams'?'':t;return '<button data-team="'+esc(v)+'" aria-pressed="'+(v===team)+'">'+esc(t)+'</button>'}).join('');
+ var list=D.matches.filter(function(m){return !team||m.host===team||m.guest===team});
+ var out='',last='';
+ list.forEach(function(m){if(m.date!==last){out+='<h2 class="day">'+day(m.date)+'</h2>';last=m.date}out+=match(m)});
+ $('ps-body').innerHTML=out||'<p class="empty">No matches for '+esc(team)+' yet.</p>';
+ $('ps-sub').textContent='LOVB Pro '+label+': '+D.matches.length+' matches, newest first. Open a match for its box score.';
+ $('ps-note').textContent='K kills, E attack errors, TA total attacks, Pct hitting percentage ((K − E) ÷ TA), A assists, SA service aces, D digs, B block points. Golden sets count in the sets won but have no set score or player stats. Stats from LOVB box scores, via the volleydata project; its totals can run a kill or dig high in some matches. The Rotation is not affiliated with or endorsed by LOVB. Updated '+D.generated+'.';
+}
+function load(s){
+ if(DATA[s]!==undefined)return render();
+ var file=SEASONS.filter(function(x){return x[0]===s})[0][2];
+ render();
+ fetch(BASE+file+'?t='+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(d){DATA[s]=d;render()}).catch(function(){DATA[s]=null;render()});
+}
+$('ps-season').addEventListener('change',function(e){season=e.target.value;team='';load(season)});
+$('ps').addEventListener('click',function(e){var b=e.target.closest('button[data-team]');if(b){team=b.dataset.team;render()}});
+load(season);
+// ?open=1 opens the first box score (for previews)
+if(q.get('open'))new MutationObserver(function(_,o){var d=document.querySelector('#ps details');if(d){d.open=true;o.disconnect()}}).observe($('ps-body'),{childList:true});
+})();
+</script>
+</body>
+</html>

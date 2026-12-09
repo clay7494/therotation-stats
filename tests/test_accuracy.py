@@ -220,6 +220,64 @@ def test_volleydata_needs_a_regular_season_end_date():
         raise AssertionError("expected a clear error for an unknown season")
 
 
+# ── LOVB Pro scores page ──────────────────────────────────────────────────────
+
+import build_pro_scores  # noqa: E402
+
+
+def test_set_scores_one_row_per_set_and_only_played_matches():
+    ev = lambda mid, st, h, g: {"match_id": mid, "set": st, "set_final_home_score": h, "set_final_away_score": g}
+    events = [ev("1", "1", "25", "20"), ev("1", "1", "25", "20"), ev("1", "2", "23", "25"),
+              ev("2", "1", "25", "10"),   # not a played match this season
+              ev("1", "NA", "NA", "NA")]  # match-level event with no set
+    assert vd.set_scores(events, {"1"}) == [
+        {"match": "vd-1", "set": 1, "host_points": 25, "guest_points": 20},
+        {"match": "vd-1", "set": 2, "host_points": 23, "guest_points": 25}]
+
+
+def _scores_build(match, sets):
+    import csv
+    with tempfile.TemporaryDirectory() as tmp:
+        old = build_pro_scores.DATA_DIR
+        build_pro_scores.DATA_DIR = Path(tmp)
+        try:
+            folder = Path(tmp) / "2027"
+            folder.mkdir()
+            m = {"date": "2027-01-01", "match": "m1", "stage": "regular", "tag": "Week 1",
+                 "host": "Madison", "guest": "Atlanta", "sets_played": len(sets), "golden_set": False, **match}
+            p = {"date": "", "match": "m1", "stage": "regular", "team": "Madison", "team_slug": "",
+                 "opponent": "Atlanta", "athlete_id": "a", "player": "Ana Ruiz", "position": "", "sets": 3,
+                 **{c: 0 for c in lovb.FIELDS}, "kills": 10, "attackErrors": 2, "attackAttempts": 32}
+            files = (("matches.csv", lovb.MATCH_COLUMNS, [m]), ("player_stats.csv", lovb.PLAYER_COLUMNS, [p]),
+                     ("set_scores.csv", vd.SET_COLUMNS,
+                      [{"match": "m1", "set": i + 1, "host_points": h, "guest_points": g} for i, (h, g) in enumerate(sets)]))
+            for name, cols, rows in files:
+                with open(folder / name, "w", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=cols)
+                    w.writeheader()
+                    w.writerows(rows)
+            return build_pro_scores.build("2027")["matches"][0]
+        finally:
+            build_pro_scores.DATA_DIR = old
+
+
+def test_scores_hitting_percentage_and_set_line():
+    m = _scores_build({"host_sets": 3, "guest_sets": 0}, [(25, 20), (25, 22), (25, 18)])
+    assert m["sets"] == [[25, 20], [25, 22], [25, 18]] and m["golden_set"] is None
+    ana = m["teams"]["host"]["players"][0]
+    assert (ana["k"], ana["e"], ana["ta"], ana["pct"]) == (10, 2, 32, 0.25)
+
+
+def test_scores_golden_set_goes_to_the_team_a_set_short():
+    m = _scores_build({"host_sets": 3, "guest_sets": 3}, [(25, 23), (19, 25), (25, 22), (29, 31), (15, 11)])
+    assert m["golden_set"] == "guest" and len(m["sets"]) == 5
+
+
+def test_scores_that_disagree_with_sets_won_are_left_out():
+    m = _scores_build({"host_sets": 3, "guest_sets": 0}, [(20, 25), (25, 22), (25, 18)])
+    assert m["sets"] == [] and m["golden_set"] is None
+
+
 if __name__ == "__main__":
     tests = [(k, v) for k, v in globals().items() if k.startswith("test_")]
     failed = 0
