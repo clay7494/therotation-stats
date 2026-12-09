@@ -16,6 +16,9 @@ Output (in ./data/lovb/<season>, the same files collect_lovb_stats.py writes,
 so scripts/build_pro_leaders.py reads either):
     player_stats.csv   one row per player per match
     matches.csv        one row per match
+    set_scores.csv     one row per set: the points each team scored (from
+                       volleydata's events log; skipped if the season's log
+                       isn't published yet)
 
 How volleydata differs from LOVB's own box scores (checked on the 2026 season):
 - Its player rows are per set; this script adds them up per match.
@@ -45,6 +48,9 @@ FILES = {
     "schedule": "lovb-schedule/lovb_schedule.csv",
     "players": "lovb-player-boxscore/lovb_player_boxscore.csv",
 }
+# One events log per season, e.g. lovb_events_log_2026.csv
+EVENTS_FILE = "lovb-events-log/lovb_events_log_{season}.csv"
+SET_COLUMNS = ["match", "set", "host_points", "guest_points"]
 HEADERS = {"User-Agent": "the-rotation-stats"}
 DATA_DIR = Path("data/lovb")
 EASTERN = ZoneInfo("America/New_York")
@@ -158,6 +164,29 @@ def convert(schedule, players, season):
     return matches, out
 
 
+def set_scores(events, match_ids):
+    """Events-log rows -> one row per set with each team's final points.
+
+    Every event row repeats its set's final score, so one row per set is kept.
+    Only matches in match_ids (the season's played matches) are included.
+    """
+    out = {}
+    for e in events:
+        mid = e.get("match_id")
+        if mid not in match_ids:
+            continue
+        try:
+            set_no = int(num(e["set"]))
+            host, guest = int(num(e["set_final_home_score"])), int(num(e["set_final_away_score"]))
+        except (KeyError, ValueError):
+            continue
+        if set_no < 1 or host + guest == 0:
+            continue
+        out[(mid, set_no)] = {"match": f"vd-{mid}", "set": set_no,
+                              "host_points": host, "guest_points": guest}
+    return [out[k] for k in sorted(out, key=lambda k: (k[0], k[1]))]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--season", default="2027")
@@ -171,9 +200,19 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(out_dir / "matches.csv", MATCH_COLUMNS, matches)
     write_csv(out_dir / "player_stats.csv", PLAYER_COLUMNS, rows)
+
+    # Set scores for the scores page. The events log is big and published per
+    # season, so a missing or failed download only skips the set scores.
+    played = {m["match"][3:] for m in matches}
+    try:
+        sets = set_scores(download(EVENTS_FILE.format(season=args.season)), played) if played else []
+    except requests.RequestException as e:
+        print(f"No set scores for LOVB {args.season} ({e}); the scores page shows sets won only.")
+        sets = []
+    write_csv(out_dir / "set_scores.csv", SET_COLUMNS, sets)
     last = max((m["date"] for m in matches), default="none yet")
     print(f"volleydata, LOVB {args.season}: {len(matches)} matches (latest {last}), "
-          f"{len(rows)} player rows -> {out_dir}")
+          f"{len(rows)} player rows, {len(sets)} set scores -> {out_dir}")
 
 
 if __name__ == "__main__":
