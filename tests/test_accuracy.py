@@ -165,6 +165,56 @@ def test_pro_leaders_regular_season_and_qualifying():
     assert [p["name"] for p in kills["perSet"]] == ["Starter"]
 
 
+def test_pro_leaders_from_scores_regular_season_and_playoffs_apart():
+    def pl(name, sets, k, pos=""):
+        return {"name": name, "pos": pos, "sets": sets, "k": k, "e": 0, "ta": 0, "pct": None,
+                "a": 0, "sa": 0, "d": 0, "b": 0}
+    def match(day, stage, host_players):
+        return {"date": "2026-01-0%d" % day, "match": "m%d" % day, "stage": stage, "tag": "",
+                "host": "Madison", "guest": "Atlanta", "host_sets": 3, "guest_sets": 1, "sets": [],
+                "golden_set": None,
+                "teams": {"host": {"name": "Madison", "players": host_players},
+                          "guest": {"name": "Atlanta", "players": [pl("Opp", 4, 0)]}}}
+    scores = {"season": 2026, "matches": [
+        match(1, "regular", [pl("Starter", 4, 20), pl("Sub", 2, 12), pl("Bench", 0, 0)]),
+        match(2, "regular", [pl("Starter", 4, 20), pl("Libero", 4, 0, "L")]),
+        match(3, "postseason", [pl("Starter", 4, 50)])]}
+    d = build_pro_leaders.build_from_scores(scores)
+    kills = d["boards"]["kills"]
+    assert d["matches"] == 2 and d["withPlayoffs"]["matches"] == 3
+    assert [(p["name"], p["v"], p["m"]) for p in kills["total"]] == [("Starter", 40, 2), ("Sub", 12, 1)]
+    assert [p["name"] for p in kills["perSet"]] == ["Starter"]  # Sub: 2 of 8 sets
+    assert d["withPlayoffs"]["boards"]["kills"]["total"][0]["v"] == 90
+    assert "Bench" not in [p["name"] for b in d["boards"].values() for p in b["total"]]
+
+
+def test_pro_leaders_2026_match_the_box_scores():
+    root = Path(__file__).parent.parent
+    scores = json.loads((root / "pro_scores_2026.json").read_text())
+    published = json.loads((root / "pro_leaders_2026.json").read_text())
+
+    def from_box(name, key, stages):
+        return sum(p[key] for m in scores["matches"] if m["stage"] in stages
+                   for side in ("host", "guest") for p in m["teams"][side]["players"]
+                   if p["name"] == name)
+
+    def board(d, stat, name):
+        return next(p["v"] for p in d["boards"][stat]["total"] if p["name"] == name)
+
+    assert published["matches"] == 60 and published["withPlayoffs"]["matches"] == 66
+    # Spot checks, summed straight from the box scores.
+    for stat, key, name in (("kills", "k", "Jordan Thompson"), ("assists", "a", "Lauren Carlini"),
+                            ("digs", "d", "Manami Kojima"), ("aces", "sa", "Logan Eggleston")):
+        assert board(published, stat, name) == from_box(name, key, {"regular"}), name
+        assert board(published["withPlayoffs"], stat, name) == from_box(
+            name, key, {"regular", "postseason"}), name
+    assert board(published, "kills", "Jordan Thompson") == 423
+    # The published file is what the script builds today.
+    rebuilt = build_pro_leaders.build_from_scores(scores)
+    assert rebuilt["boards"] == published["boards"]
+    assert rebuilt["withPlayoffs"]["boards"] == published["withPlayoffs"]["boards"]
+
+
 
 # ── LOVB Pro via volleydata (pyvolleydata's files) ─────────────────────────────
 
